@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>隨身英文聽講練習器 | Mobile English Coach</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          },
+          animation: {
+            'pulse-ring': 'pulseRing 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite',
+          },
+          keyframes: {
+            pulseRing: {
+              '0%': { transform: 'scale(0.95)', opacity: '0.8' },
+              '70%': { transform: 'scale(1.25)', opacity: '0' },
+              '100%': { transform: 'scale(1.25)', opacity: '0' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 優化手機觸控體驗與捲動軸隱藏 */
+    body {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- 頂部導覽列：品牌標題、連續天數與深淺色切換 -->
+  <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          🎧
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">隨身英文聽講練習</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">聽力盲測 × AI 語音跟讀評分</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- 練習進度徽章 -->
+        <div class="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/70 text-amber-700 dark:text-amber-300 px-2.5 py-1.5 rounded-xl text-xs font-semibold">
+          <span>🔥</span>
+          <span id="streakBadge">0 句完成</span>
+        </div>
+        <!-- 深色模式切換按鈕 -->
+        <button id="themeToggleBtn" type="button" aria-label="切換深淺色主題"
+          class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區塊 -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-3 pb-8 flex flex-col gap-4">
+
+    <!-- 提示訊息橫幅（取代 alert()） -->
+    <div id="toastBanner" class="hidden rounded-2xl px-4 py-3 text-sm font-medium border transition-all duration-200"></div>
+
+    <!-- 主題情境橫向選擇器 -->
+    <section aria-label="練習主題選擇">
+      <div class="flex items-center justify-between mb-1.5 px-0.5">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">選擇練習主題</span>
+        <span id="sentenceCounter" class="text-xs font-medium text-indigo-600 dark:text-indigo-400">1 / 5</span>
+      </div>
+      <div id="topicTabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- 由 JS 動態生成主題按鈕 -->
+      </div>
+    </section>
+
+    <!-- 自訂句子輸入面板（切換至「自訂練習」時顯示） -->
+    <section id="customInputSection" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <label for="customEnglishInput" class="block text-sm font-bold mb-1.5">貼上你想練習的英文句子</label>
+      <textarea id="customEnglishInput" rows="2" placeholder="例如：I am excited to apply for the global software engineer role."
+        class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-2.5"></textarea>
+      <input id="customChineseInput" type="text" placeholder="選填：中文翻譯提示"
+        class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-3" />
+      <button id="applyCustomBtn" type="button"
+        class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition">
+        ✅ 套用自訂句子開始練習
+      </button>
+    </section>
+
+    <!-- 核心練習卡片：聽力播放與盲聽控制 -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-4">
+      <!-- 卡片頂部標籤與顯示切換按鈕 -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="scenarioTag" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">
+          全球徵才面試
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button id="toggleBlindBtn" type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition">
+            🙈 盲聽模式：關
+          </button>
+          <button id="toggleZhBtn" type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition">
+            譯 顯示中文
+          </button>
+        </div>
+      </div>
+
+      <!-- 英文句子展示區（支援盲聽遮罩） -->
+      <div class="min-h-[104px] flex flex-col justify-center rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-100 dark:border-slate-800">
+        <p id="englishDisplay" class="text-xl sm:text-2xl font-bold leading-relaxed text-slate-900 dark:text-white tracking-tight">
+          Loading...
+        </p>
+        <div id="blindMask" class="hidden flex flex-col items-center justify-center py-3 text-center">
+          <span class="text-2xl mb-1">👂</span>
+          <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">盲聽模式進行中</p>
+          <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">先按下方播放鍵專心聽，聽完再點擊「顯示原文」核對</p>
+        </div>
+        <p id="chineseDisplay" class="mt-2.5 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          中文翻譯載入中...
+        </p>
+      </div>
+
+      <!-- 語音播放控制按鈕（常速 1.0x 與慢速 0.75x） -->
+      <div class="grid grid-cols-2 gap-3">
+        <button id="playNormalBtn" type="button"
+          class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-sm transition">
+          <span>🔊</span>
+          <span>正常語速 (1.0x)</span>
+        </button>
+        <button id="playSlowBtn" type="button"
+          class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 active:scale-[0.98] text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-bold text-sm sm:text-base transition">
+          <span>🐢</span>
+          <span>慢速清晰 (0.75x)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 口說跟讀錄音與比對區塊 -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+          <span>🎙️</span>
+          <span>口說跟讀與發音比對</span>
+        </h2>
+        <span id="micStatusText" class="text-xs font-medium text-slate-500 dark:text-slate-400">點擊下方按鈕開始唸出句子</span>
+      </div>
+
+      <!-- 大型觸控錄音按鈕 -->
+      <div class="flex flex-col items-center py-2">
+        <div class="relative flex items-center justify-center">
+          <span id="micPulseRing" class="hidden absolute inset-0 rounded-full bg-rose-500 animate-pulse-ring"></span>
+          <button id="recordBtn" type="button"
+            class="relative z-10 w-24 h-24 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white flex flex-col items-center justify-center shadow-lg shadow-rose-600/25 transition">
+            <span id="recordBtnIcon" class="text-3xl mb-0.5">🎤</span>
+            <span id="recordBtnLabel" class="text-xs font-bold tracking-wide">開始跟讀</span>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-3 text-center">
+          點擊開始說話，說完自動辨識（或再點一次結束）
+        </p>
+      </div>
+
+      <!-- 瀏覽器不支援語音辨識時的備援提示 -->
+      <div id="fallbackBox" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 p-3.5 text-xs text-amber-800 dark:text-amber-200 space-y-2">
+        <p class="font-bold">⚠️ 目前手機瀏覽器不支援即時語音辨識（建議使用 Chrome 或 Safari）</p>
+        <p>你仍可播放語音並大聲跟讀，完成後點擊下方按鈕手動標記完成：</p>
+        <button id="manualCompleteBtn" type="button"
+          class="w-full py-2.5 rounded-xl bg-amber-600 text-white font-semibold text-xs active:scale-98 transition">
+          ✔️ 我已完成跟讀，計入練習進度
+        </button>
+      </div>
+
+      <!-- 辨識結果與逐字比對卡片 -->
+      <div id="resultCard" class="hidden rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">發音完整度評分</span>
+            <p id="feedbackMessage" class="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">太棒了！發音非常清晰！</p>
+          </div>
+          <div id="scorePill" class="px-3.5 py-1.5 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold text-lg">
+            100%
+          </div>
+        </div>
+
+        <!-- 逐字比對結果（綠色=念對、紅色/琥珀色=漏念或辨識偏差） -->
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mb-1">逐字比對（綠色為正確，紅色為需加強）：</p>
+          <div id="wordComparisonBox" class="flex flex-wrap gap-1.5 text-base font-semibold leading-relaxed"></div>
+        </div>
+
+        <!-- 辨識到的原始語音文字 -->
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
+          <p class="text-[11px] text-slate-400 dark:text-slate-500">系統聽到的內容：</p>
+          <p id="spokenTranscript" class="text-xs sm:text-sm italic text-slate-600 dark:text-slate-300 mt-0.5">""</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部導覽操作：重試本句 / 下一句 -->
+    <section class="grid grid-cols-2 gap-3 mt-auto pt-1">
+      <button id="retryBtn" type="button"
+        class="py-3.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm active:scale-[0.98] shadow-sm transition">
+        🔄 重新練習本句
+      </button>
+      <button id="nextBtn" type="button"
+        class="py-3.5 px-4 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white font-bold text-sm active:scale-[0.98] shadow-sm transition">
+        下一句 ➡️
+      </button>
+    </section>
+  </main>
+
+  <script>
+    // ==========================================
+    // 1. 內建多情境英語聽講題庫
+    // ==========================================
+    const PRACTICE_TOPICS = [
+      {
+        id: 'interview',
+        label: '💼 全球徵才面試',
+        sentences: [
+          {
+            en: 'I have over three years of experience building scalable web applications.',
+            zh: '我擁有超過三年開發可擴展網頁應用程式的經驗。',
+          },
+          {
+            en: 'Could you tell me more about the engineering culture on this team?',
+            zh: '可以請您多分享一些這個團隊的工程師文化嗎？',
+          },
+          {
+            en: 'I enjoy collaborating with cross-functional teams across different time zones.',
+            zh: '我喜歡與不同時區的跨職能團隊合作。',
+          },
+          {
+            en: 'When facing tight deadlines, I prioritize critical tasks and communicate early.',
+            zh: '面對緊迫的截止日期時，我會優先處理關鍵任務並提早溝通。',
+          },
+          {
+            en: 'I am excited about the opportunity to contribute to your global product.',
+            zh: '我非常期待有機會能為貴公司的全球產品做出貢獻。',
+          },
+        ],
+      },
+      {
+        id: 'tech_ai',
+        label: '🤖 AI 與科技職場',
+        sentences: [
+          {
+            en: 'Let us deploy the local model first and benchmark its response latency.',
+            zh: '我們先部署本機模型，並測試它的回應延遲時間。',
+          },
+          {
+            en: 'The script automatically captures the screen error and suggests a quick fix.',
+            zh: '這支腳本會自動擷取螢幕錯誤並提供快速修復建議。',
+          },
+          {
+            en: 'We should keep sensitive user data offline to protect privacy.',
+            zh: '我們應該將敏感的使用者資料保留在離線環境以保護隱私。',
+          },
+          {
+            en: 'Can we schedule a quick sync tomorrow morning to review the pull request?',
+            zh: '我們明天早上可以安排個簡短同步會議來檢視這次的程式碼修改嗎？',
+          },
+        ],
+      },
+      {
+        id: 'daily',
+        label: '☕ 日常實用會話',
+        sentences: [
+          {
+            en: 'Sorry, I did not quite catch that. Could you say it one more time?',
+            zh: '抱歉，我剛剛沒聽清楚，可以請你再說一次嗎？',
+          },
+          {
+            en: 'It has been a long week, so I am planning to get some rest this weekend.',
+            zh: '這週真漫長，所以我打算這個週末好好休息一下。',
+          },
+          {
+            en: 'Let me double-check my schedule and get back to you by this afternoon.',
+            zh: '讓我再確認一下我的行程，今天下午前回覆你。',
+          },
+          {
+            en: 'That sounds like a great idea! Count me in for Friday night.',
+            zh: '聽起來是個很棒的主意！週五晚上算我一份。',
+          },
+        ],
+      },
+      {
+        id: 'travel',
+        label: '✈️ 旅遊與點餐',
+        sentences: [
+          {
+            en: 'Excuse me, could you recommend a popular local dish here?',
+            zh: '不好意思，可以請你推薦這裡一道受歡迎的當地料理嗎？',
+          },
+          {
+            en: 'I would like an iced Americano with less ice, please.',
+            zh: '我想要一杯冰美式咖啡，麻煩少冰。',
+          },
+          {
+            en: 'How long does it take to get to the train station from here?',
+            zh: '從這裡到火車站大約需要多久時間？',
+          },
+          {
+            en: 'Could we have the check when you have a moment, please?',
+            zh: '方便的時候，可以請幫我們結帳嗎？',
+          },
+        ],
+      },
+      {
+        id: 'custom',
+        label: '✍️ 自訂練習',
+        sentences: [
+          {
+            en: 'Practice makes progress, even ten minutes a day makes a difference.',
+            zh: '練習帶來進步，即使每天十分鐘也能帶來改變。',
+          },
+        ],
+      },
+    ];
+
+    // ==========================================
+    // 2. 應用程式狀態管理與 LocalStorage
+    // ==========================================
+    const STORAGE_KEY = 'mobile_en_coach_state_v1';
+    let appState = {
+      topicId: 'interview',
+      sentenceIndex: 0,
+      blindMode: false,
+      showChinese: true,
+      completedCount: 0,
+      darkMode: false,
+      customSentences: [
+        {
+          en: 'Practice makes progress, even ten minutes a day makes a difference.',
+          zh: '練習帶來進步，即使每天十分鐘也能帶來改變。',
+        },
+      ],
+    };
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          appState = { ...appState, ...saved };
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          appState.darkMode = true;
+        }
+      } catch (_err) {
+        // 忽略無痕模式或儲存限制錯誤
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (_err) {
+        // 忽略儲存錯誤
+      }
+    }
+
+    // ==========================================
+    // 3. DOM 元素參照
+    // ==========================================
+    const topicTabsEl = document.getElementById('topicTabs');
+    const sentenceCounterEl = document.getElementById('sentenceCounter');
+    const scenarioTagEl = document.getElementById('scenarioTag');
+    const englishDisplayEl = document.getElementById('englishDisplay');
+    const blindMaskEl = document.getElementById('blindMask');
+    const chineseDisplayEl = document.getElementById('chineseDisplay');
+    const toggleBlindBtn = document.getElementById('toggleBlindBtn');
+    const toggleZhBtn = document.getElementById('toggleZhBtn');
+    const playNormalBtn = document.getElementById('playNormalBtn');
+    const playSlowBtn = document.getElementById('playSlowBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const recordBtnIcon = document.getElementById('recordBtnIcon');
+    const recordBtnLabel = document.getElementById('recordBtnLabel');
+    const micPulseRing = document.getElementById('micPulseRing');
+    const micStatusText = document.getElementById('micStatusText');
+    const resultCardEl = document.getElementById('resultCard');
+    const feedbackMessageEl = document.getElementById('feedbackMessage');
+    const scorePillEl = document.getElementById('scorePill');
+    const wordComparisonBoxEl = document.getElementById('wordComparisonBox');
+    const spokenTranscriptEl = document.getElementById('spokenTranscript');
+    const retryBtn = document.getElementById('retryBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const streakBadgeEl = document.getElementById('streakBadge');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIconEl = document.getElementById('themeIcon');
+    const customInputSection = document.getElementById('customInputSection');
+    const customEnglishInput = document.getElementById('customEnglishInput');
+    const customChineseInput = document.getElementById('customChineseInput');
+    const applyCustomBtn = document.getElementById('applyCustomBtn');
+    const fallbackBox = document.getElementById('fallbackBox');
+    const manualCompleteBtn = document.getElementById('manualCompleteBtn');
+    const toastBanner = document.getElementById('toastBanner');
+
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      toastBanner.textContent = message;
+      toastBanner.classList.remove(
+        'hidden',
+        'bg-indigo-50', 'text-indigo-800', 'border-indigo-200',
+        'bg-amber-50', 'text-amber-800', 'border-amber-200',
+        'bg-rose-50', 'text-rose-800', 'border-rose-200'
+      );
+      if (type === 'warn') {
+        toastBanner.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      } else if (type === 'error') {
+        toastBanner.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+      } else {
+        toastBanner.classList.add('bg-indigo-50', 'text-indigo-800', 'border-indigo-200');
+      }
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBanner.classList.add('hidden');
+      }, 3600);
+    }
+
+    // ==========================================
+    // 4. 取得目前主題與句子並渲染畫面
+    // ==========================================
+    function getCurrentTopic() {
+      const topic = PRACTICE_TOPICS.find((t) => t.id === appState.topicId) || PRACTICE_TOPICS[0];
+      if (topic.id === 'custom') {
+        return { ...topic, sentences: appState.customSentences };
+      }
+      return topic;
+    }
+
+    function getCurrentSentence() {
+      const topic = getCurrentTopic();
+      if (appState.sentenceIndex >= topic.sentences.length) {
+        appState.sentenceIndex = 0;
+      }
+      return topic.sentences[appState.sentenceIndex];
+    }
+
+    function applyTheme() {
+      const htmlEl = document.documentElement;
+      if (appState.darkMode) {
+        htmlEl.classList.add('dark');
+        themeIconEl.textContent = '☀️';
+      } else {
+        htmlEl.classList.remove('dark');
+        themeIconEl.textContent = '🌙';
+      }
+    }
+
+    function renderTopicTabs() {
+      topicTabsEl.innerHTML = '';
+      PRACTICE_TOPICS.forEach((topic) => {
+        const active = topic.id === appState.topicId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = topic.label;
+        btn.className = active
+          ? 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition'
+          : 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 active:scale-95 transition';
+        btn.addEventListener('click', () => {
+          stopSpeaking();
+          stopRecognition();
+          appState.topicId = topic.id;
+          appState.sentenceIndex = 0;
+          saveState();
+          resetResultUI();
+          renderAll();
+        });
+        topicTabsEl.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      applyTheme();
+      renderTopicTabs();
+
+      const topic = getCurrentTopic();
+      const sentence = getCurrentSentence();
+
+      streakBadgeEl.textContent = `${appState.completedCount} 句完成`;
+      sentenceCounterEl.textContent = `${appState.sentenceIndex + 1} / ${topic.sentences.length}`;
+      scenarioTagEl.textContent = topic.label;
+
+      // 自訂面板顯示切換
+      if (topic.id === 'custom') {
+        customInputSection.classList.remove('hidden');
+      } else {
+        customInputSection.classList.add('hidden');
+      }
+
+      // 英文與盲聽顯示狀態
+      englishDisplayEl.textContent = sentence.en;
+      if (appState.blindMode) {
+        englishDisplayEl.classList.add('hidden');
+        blindMaskEl.classList.remove('hidden');
+        toggleBlindBtn.textContent = '👁️ 盲聽模式：開';
+        toggleBlindBtn.classList.add('border-indigo-400', 'text-indigo-600', 'dark:text-indigo-300');
+      } else {
+        englishDisplayEl.classList.remove('hidden');
+        blindMaskEl.classList.add('hidden');
+        toggleBlindBtn.textContent = '🙈 盲聽模式：關';
+        toggleBlindBtn.classList.remove('border-indigo-400', 'text-indigo-600', 'dark:text-indigo-300');
+      }
+
+      // 中文翻譯顯示狀態
+      chineseDisplayEl.textContent = sentence.zh || '（無中文翻譯提示）';
+      if (appState.showChinese) {
+        chineseDisplayEl.classList.remove('hidden');
+        toggleZhBtn.textContent = '譯 隱藏中文';
+      } else {
+        chineseDisplayEl.classList.add('hidden');
+        toggleZhBtn.textContent = '譯 顯示中文';
+      }
+    }
+
+    function resetResultUI() {
+      resultCardEl.classList.add('hidden');
+      micStatusText.textContent = '點擊下方按鈕開始唸出句子';
+    }
+
+    // ==========================================
+    // 5. 聽力播放功能（Web Speech Synthesis）
+    // ==========================================
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function pickEnglishVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      return (
+        voices.find((v) => v.lang === 'en-US' && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural'))) ||
+        voices.find((v) => v.lang.startsWith('en-US')) ||
+        voices.find((v) => v.lang.startsWith('en')) ||
+        null
+      );
+    }
+
+    function speakSentence(rate = 1.0) {
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音合成朗讀功能。', 'error');
+        return;
+      }
+      stopRecognition();
+      stopSpeaking();
+
+      const sentence = getCurrentSentence();
+      const utterance = new SpeechSynthesisUtterance(sentence.en);
+      utterance.lang = 'en-US';
+      utterance.rate = rate;
+      const voice = pickEnglishVoice();
+      if (voice) utterance.voice = voice;
+
+      utterance.onstart = () => {
+        micStatusText.textContent = rate < 1 ? '🐢 正在以慢速播放語音...' : '🔊 正在播放標準語音...';
+      };
+      utterance.onend = () => {
+        micStatusText.textContent = '聽完了！現在換你按下麥克風跟讀';
+      };
+      utterance.onerror = () => {
+        micStatusText.textContent = '播放中斷，請再試一次';
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // 預載語音清單（部分 Android / iOS 瀏覽器需要監聽 voiceschanged）
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => pickEnglishVoice();
+    }
+
+    // ==========================================
+    // 6. 口說語音辨識與逐字評分（SpeechRecognition）
+    // ==========================================
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isRecording = false;
+    let scoredThisAttempt = false;
+
+    function normalizeWord(word) {
+      return word.toLowerCase().replace(/[^a-z0-9']/g, '');
+    }
+
+    function evaluatePronunciation(targetSentence, spokenText) {
+      const targetRawWords = targetSentence.trim().split(/\s+/);
+      const spokenNormalized = spokenText
+        .trim()
+        .split(/\s+/)
+        .map(normalizeWord)
+        .filter(Boolean);
+
+      // 建立可消耗的辨識單字計數表，避免重複詞誤判
+      const spokenCounts = {};
+      spokenNormalized.forEach((w) => {
+        spokenCounts[w] = (spokenCounts[w] || 0) + 1;
+      });
+
+      let matchedCount = 0;
+      const wordResults = targetRawWords.map((rawWord) => {
+        const clean = normalizeWord(rawWord);
+        if (!clean) {
+          return { display: rawWord, matched: true };
+        }
+        if (spokenCounts[clean] && spokenCounts[clean] > 0) {
+          spokenCounts[clean] -= 1;
+          matchedCount += 1;
+          return { display: rawWord, matched: true };
+        }
+        return { display: rawWord, matched: false };
+      });
+
+      const validTotal = targetRawWords.filter((w) => normalizeWord(w).length > 0).length || 1;
+      const score = Math.round((matchedCount / validTotal) * 100);
+
+      // 若是盲聽模式且剛完成跟讀，自動揭曉原文方便對照
+      if (appState.blindMode) {
+        appState.blindMode = false;
+        saveState();
+        renderAll();
+      }
+
+      // 渲染逐字比對徽章
+      wordComparisonBoxEl.innerHTML = '';
+      wordResults.forEach((item) => {
+        const span = document.createElement('span');
+        span.textContent = item.display;
+        span.className = item.matched
+          ? 'px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300'
+          : 'px-2 py-0.5 rounded-lg bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 underline decoration-wavy';
+        wordComparisonBoxEl.appendChild(span);
+      });
+
+      spokenTranscriptEl.textContent = `“${spokenText}”`;
+      scorePillEl.textContent = `${score}%`;
+
+      scorePillEl.className = 'px-3.5 py-1.5 rounded-2xl font-extrabold text-lg';
+      feedbackMessageEl.className = 'text-sm font-bold mt-0.5';
+
+      if (score >= 85) {
+        scorePillEl.classList.add('bg-emerald-100', 'dark:bg-emerald-950', 'text-emerald-700', 'dark:text-emerald-300');
+        feedbackMessageEl.classList.add('text-emerald-600', 'dark:text-emerald-400');
+        feedbackMessageEl.textContent = '🎉 太棒了！發音與流暢度非常標準！';
+      } else if (score >= 60) {
+        scorePillEl.classList.add('bg-amber-100', 'dark:bg-amber-950', 'text-amber-700', 'dark:text-amber-300');
+        feedbackMessageEl.classList.add('text-amber-600', 'dark:text-amber-400');
+        feedbackMessageEl.textContent = '👍 很不錯！注意紅色標記的單字再唸一次會更完美。';
+      } else {
+        scorePillEl.classList.add('bg-rose-100', 'dark:bg-rose-950', 'text-rose-700', 'dark:text-rose-300');
+        feedbackMessageEl.classList.add('text-rose-600', 'dark:text-rose-400');
+        feedbackMessageEl.textContent = '💪 繼續加油！先聽一次慢速語音，跟著節奏慢慢唸。';
+      }
+
+      resultCardEl.classList.remove('hidden');
+
+      if (!scoredThisAttempt && score >= 60) {
+        scoredThisAttempt = true;
+        appState.completedCount += 1;
+        saveState();
+        streakBadgeEl.textContent = `${appState.completedCount} 句完成`;
+      }
+    }
+
+    function setRecordingUI(active) {
+      isRecording = active;
+      if (active) {
+        micPulseRing.classList.remove('hidden');
+        recordBtn.classList.remove('bg-rose-600', 'hover:bg-rose-700');
+        recordBtn.classList.add('bg-slate-900', 'dark:bg-rose-500');
+        recordBtnIcon.textContent = '⏹️';
+        recordBtnLabel.textContent = '聆聽中...';
+        micStatusText.textContent = '🔴 請對著手機麥克風清晰唸出英文句子...';
+      } else {
+        micPulseRing.classList.add('hidden');
+        recordBtn.classList.add('bg-rose-600', 'hover:bg-rose-700');
+        recordBtn.classList.remove('bg-slate-900', 'dark:bg-rose-500');
+        recordBtnIcon.textContent = '🎤';
+        recordBtnLabel.textContent = '開始跟讀';
+      }
+    }
+
+    function stopRecognition() {
+      if (recognition && isRecording) {
+        try {
+          recognition.stop();
+        } catch (_err) {
+          // 忽略重複停止錯誤
+        }
+      }
+      setRecordingUI(false);
+    }
+
+    function startRecognition() {
+      if (!SpeechRecognitionAPI) {
+        fallbackBox.classList.remove('hidden');
+        showToast('此瀏覽器不支援即時麥克風語音辨識，已顯示手動完成選項。', 'warn');
+        return;
+      }
+
+      if (isRecording) {
+        stopRecognition();
+        return;
+      }
+
+      stopSpeaking();
+
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.continuous = false;
+
+      let latestTranscript = '';
+
+      recognition.onstart = () => {
+        setRecordingUI(true);
+      };
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        let finalText = '';
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalText += transcript;
+          } else {
+            interim += transcript;
+          }
+        }
+        latestTranscript = (finalText || interim).trim();
+        if (latestTranscript) {
+          micStatusText.textContent = `辨識中：${latestTranscript}`;
+        }
+      };
+
+      recognition.onerror = (event) => {
+        setRecordingUI(false);
+        if (event.error === 'not-allowed') {
+          showToast('麥克風權限被拒絕，請在手機瀏覽器設定中允許麥克風存取。', 'error');
+          micStatusText.textContent = '⚠️ 未取得麥克風權限';
+        } else if (event.error === 'no-speech') {
+          micStatusText.textContent = '未偵測到聲音，請靠近麥克風再試一次';
+        } else {
+          micStatusText.textContent = `語音辨識中斷（${event.error}），請重試`;
+        }
+      };
+
+      recognition.onend = () => {
+        setRecordingUI(false);
+        if (latestTranscript) {
+          micStatusText.textContent = '✅ 辨識完成！請查看下方發音比對';
+          evaluatePronunciation(getCurrentSentence().en, latestTranscript);
+        } else if (micStatusText.textContent.includes('請對著手機麥克風')) {
+          micStatusText.textContent = '沒有聽到聲音，點擊按鈕再試一次';
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (_err) {
+        setRecordingUI(false);
+        showToast('無法啟動麥克風，請確認沒有其他應用程式正在佔用。', 'error');
+      }
+    }
+
+    // ==========================================
+    // 7. 事件綁定與初始化
+    // ==========================================
+    playNormalBtn.addEventListener('click', () => speakSentence(1.0));
+    playSlowBtn.addEventListener('click', () => speakSentence(0.75));
+    recordBtn.addEventListener('click', startRecognition);
+
+    toggleBlindBtn.addEventListener('click', () => {
+      appState.blindMode = !appState.blindMode;
+      saveState();
+      renderAll();
+    });
+
+    toggleZhBtn.addEventListener('click', () => {
+      appState.showChinese = !appState.showChinese;
+      saveState();
+      renderAll();
+    });
+
+    themeToggleBtn.addEventListener('click', () => {
+      appState.darkMode = !appState.darkMode;
+      saveState();
+      renderAll();
+    });
+
+    retryBtn.addEventListener('click', () => {
+      stopSpeaking();
+      stopRecognition();
+      scoredThisAttempt = false;
+      resetResultUI();
+      speakSentence(1.0);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      stopSpeaking();
+      stopRecognition();
+      const topic = getCurrentTopic();
+      appState.sentenceIndex = (appState.sentenceIndex + 1) % topic.sentences.length;
+      scoredThisAttempt = false;
+      saveState();
+      resetResultUI();
+      renderAll();
+    });
+
+    applyCustomBtn.addEventListener('click', () => {
+      const en = customEnglishInput.value.trim();
+      const zh = customChineseInput.value.trim();
+      if (!en) {
+        showToast('請先輸入或貼上英文句子！', 'warn');
+        customEnglishInput.focus();
+        return;
+      }
+      appState.customSentences.unshift({
+        en,
+        zh: zh || '（自訂練習句子）',
+      });
+      appState.sentenceIndex = 0;
+      scoredThisAttempt = false;
+      customEnglishInput.value = '';
+      customChineseInput.value = '';
+      saveState();
+      resetResultUI();
+      renderAll();
+      showToast('✅ 已新增自訂句子，可以開始聽講練習！');
+    });
+
+    manualCompleteBtn.addEventListener('click', () => {
+      if (!scoredThisAttempt) {
+        scoredThisAttempt = true;
+        appState.completedCount += 1;
+        saveState();
+        streakBadgeEl.textContent = `${appState.completedCount} 句完成`;
+        showToast('🎉 已計入今日練習進度！');
+      }
+    });
+
+    // 啟動初始化
+    loadState();
+    if (!SpeechRecognitionAPI) {
+      fallbackBox.classList.remove('hidden');
+    }
+    renderAll();
+  </script>
+</body>
+</html>
