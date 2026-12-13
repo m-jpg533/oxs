@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>隨身英文日常口說練習</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --sub: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --sky-bg: #f0f9ff;
+      --sky-text: #0369a1;
+      --sky-border: #bae6fd;
+      --rose: #e11d48;
+      --amber-bg: #fffbeb;
+      --amber-text: #b45309;
+      --amber-border: #fde68a;
+    }
+    html.dark {
+      --bg: #020617;
+      --card: #0f172a;
+      --sub: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --sky-bg: #082f49;
+      --sky-text: #7dd3fc;
+      --sky-border: #075985;
+      --rose: #f43f5e;
+      --amber-bg: #451a03;
+      --amber-text: #fcd34d;
+      --amber-border: #78350f;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      touch-action: manipulation;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 512px;
+      margin: 0 auto;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      white-space: nowrap;
+    }
+    .subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 2px 0 0;
+      white-space: nowrap;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .streak-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border: 1px solid var(--amber-border);
+      padding: 6px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 7px 10px;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 512px;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .toast {
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--sky-bg);
+      color: var(--sky-text);
+      border: 1px solid var(--sky-border);
+    }
+    .hidden { display: none !important; }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      padding: 8px 13px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      background: var(--sky-bg);
+      color: var(--sky-text);
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .mini-btns {
+      display: flex;
+      gap: 6px;
+    }
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .sentence-box {
+      background: var(--sub);
+      border-radius: 16px;
+      padding: 16px;
+      min-height: 104px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .en-text {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .zh-text {
+      margin: 10px 0 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .blind-box {
+      text-align: center;
+      padding: 10px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-primary, .btn-sky, .btn-outline, .btn-dark {
+      border-radius: 16px;
+      padding: 13px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-sky {
+      background: var(--sky-bg);
+      color: var(--sky-text);
+      border-color: var(--sky-border);
+    }
+    .btn-outline {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-dark {
+      background: #0f172a;
+      color: #fff;
+    }
+    html.dark .btn-dark {
+      background: var(--primary);
+    }
+    .mic-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 0;
+    }
+    .mic-btn {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: none;
+      background: var(--rose);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(225, 29, 72, 0.25);
+    }
+    .mic-btn.recording {
+      background: #0f172a;
+    }
+    .status-line {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin: 8px 0 0;
+    }
+    .result-box {
+      background: var(--sub);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .score-pill {
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 17px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .word-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .w-ok {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .w-miss {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-row">
+      <div class="brand">
+        <div class="logo">💬</div>
+        <div>
+          <h1 class="title">隨身英文日常口說</h1>
+          <p class="subtitle">生活口語聽力 × 即時跟讀比對</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="streak-badge">🔥 <span id="streakBadge">0 句完成</span></div>
+        <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="切換主題">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="toastBanner" class="toast hidden"></div>
+
+    <section>
+      <div class="section-head">
+        <span>日常情境分類</span>
+        <span id="sentenceCounter">1 / 5</span>
+      </div>
+      <div id="topicTabs" class="tabs"></div>
+    </section>
+
+    <section id="customInputSection" class="card hidden">
+      <strong style="font-size:14px;">輸入你想練的日常英文句子</strong>
+      <textarea id="customEnglishInput" rows="2" placeholder="例如：Do you want to grab a coffee after work?"></textarea>
+      <input id="customChineseInput" type="text" placeholder="選填：中文意思提示" />
+      <button id="applyCustomBtn" type="button" class="btn-primary">✅ 套用這句開始練</button>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <span id="scenarioTag" class="tag">☕ 聊天與揪團</span>
+        <div class="mini-btns">
+          <button id="toggleBlindBtn" type="button" class="mini-btn">🙈 盲聽：關</button>
+          <button id="toggleZhBtn" type="button" class="mini-btn">譯 隱藏中文</button>
+        </div>
+      </div>
+
+      <div class="sentence-box">
+        <p id="englishDisplay" class="en-text">Hey, are you free to grab a coffee later?</p>
+        <div id="blindMask" class="blind-box hidden">
+          👂 盲聽模式進行中：先按下方播放鍵聽聽看
+        </div>
+        <p id="chineseDisplay" class="zh-text">嗨，你待會有空一起喝杯咖啡嗎？</p>
+      </div>
+
+      <div class="grid-2">
+        <button id="playNormalBtn" type="button" class="btn-primary">🔊 正常語速 (1.0x)</button>
+        <button id="playSlowBtn" type="button" class="btn-sky">🐢 慢速清晰 (0.75x)</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <strong style="font-size:14px;">🎙️ 口說跟讀與比對</strong>
+        <span id="micStatusText" style="font-size:12px;color:var(--muted);">點下方麥克風開始唸</span>
+      </div>
+
+      <div class="mic-wrap">
+        <button id="recordBtn" type="button" class="mic-btn">
+          <span id="recordBtnIcon" style="font-size:26px;">🎤</span>
+          <span id="recordBtnLabel" style="font-size:12px;margin-top:2px;">開始跟讀</span>
+        </button>
+        <p class="status-line">唸完會自動辨識（也可再點一次結束）</p>
+      </div>
+
+      <div id="fallbackBox" class="hidden" style="background:var(--amber-bg);color:var(--amber-text);border:1px solid var(--amber-border);border-radius:14px;padding:12px;font-size:12px;">
+        <p style="margin:0 0 8px;font-weight:700;">⚠️ 此瀏覽器不支援即時麥克風辨識，可聽完跟讀後手動標記完成：</p>
+        <button id="manualCompleteBtn" type="button" class="btn-primary" style="width:100%;padding:10px;">✔️ 我唸完了，計入完成數</button>
+      </div>
+
+      <div id="resultCard" class="result-box hidden">
+        <div class="result-head">
+          <div>
+            <div style="font-size:11px;color:var(--muted);">跟讀吻合度</div>
+            <div id="feedbackMessage" style="font-size:14px;font-weight:700;margin-top:2px;">很自然！</div>
+          </div>
+          <div id="scorePill" class="score-pill">100%</div>
+        </div>
+        <div id="wordComparisonBox" class="word-list"></div>
+        <div style="font-size:12px;color:var(--muted);border-top:1px solid var(--border);padding-top:8px;">
+          系統聽到：<span id="spokenTranscript">""</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <button id="retryBtn" type="button" class="btn-outline">🔄 重練這句</button>
+      <button id="nextBtn" type="button" class="btn-dark">下一句 ➡️</button>
+    </section>
+  </main>
+
+  <script>
+    const PRACTICE_TOPICS = [
+      {
+        id: 'hangout',
+        label: '☕ 聊天與揪團',
+        sentences: [
+          { en: 'Hey, are you free to grab a coffee later?', zh: '嗨，你待會有空一起喝杯咖啡嗎？' },
+          { en: 'No rush at all, take your time getting here.', zh: '完全不急，你慢慢過來就好。' },
+          { en: 'That sounds good to me. Let us meet around six.', zh: '這樣對我來說可以，我們六點左右見吧。' },
+          { en: 'I am totally beat today, so I think I will just head home early.', zh: '我今天超累的，所以我打算早點回家休息。' },
+          { en: 'Thanks for the heads-up! I will keep that in mind.', zh: '謝謝你提前提醒我！我會記住的。' }
+        ]
+      },
+      {
+        id: 'shopping_food',
+        label: '🍜 吃飯與買東西',
+        sentences: [
+          { en: 'Excuse me, can I get a medium iced latte to go?', zh: '不好意思，我要一杯中杯冰拿鐵外帶。' },
+          { en: 'Do you take credit card or mobile payment here?', zh: '這裡可以刷卡或用行動支付嗎？' },
+          { en: 'This looks really good. What do you recommend?', zh: '這個看起來很好吃耶，你有什麼推薦的嗎？' },
+          { en: 'Could I have a bag for this, please?', zh: '請問可以給我一個袋子裝這個嗎？' }
+        ]
+      },
+      {
+        id: 'getting_around',
+        label: '🚇 問路與搭車',
+        sentences: [
+          { en: 'Sorry to bother you, is this the right way to the station?', zh: '不好意思打擾一下，往車站是走這邊嗎？' },
+          { en: 'How many stops is it from here?', zh: '從這裡過去有幾站呀？' },
+          { en: 'I missed my bus, so I might be about ten minutes late.', zh: '我剛剛錯過公車了，可能會晚到十分鐘左右。' },
+          { en: 'Just drop me off right here by the corner, thanks!', zh: '就在前面轉角放我下車就好，謝謝！' }
+        ]
+      },
+      {
+        id: 'small_talk',
+        label: '😊 日常寒暄',
+        sentences: [
+          { en: 'How has your week been going so far?', zh: '你這週到目前為止過得怎麼樣？' },
+          { en: 'Sorry, I did not catch that. Could you say it again?', zh: '抱歉，我剛剛沒聽清楚，可以再說一次嗎？' },
+          { en: 'Oh, really? That is super cool!', zh: '喔，真的嗎？那也太酷了吧！' },
+          { en: 'Have a safe trip back and text me when you get home!', zh: '路上小心，到家傳個訊息跟我說一聲！' }
+        ]
+      },
+      {
+        id: 'custom',
+        label: '✍️ 自訂句子',
+        sentences: [
+          { en: 'Do you want to hang out this weekend?', zh: '你這週末想出去走走嗎？' }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'daily_en_coach_v2';
+    let appState = {
+      topicId: 'hangout',
+      sentenceIndex: 0,
+      blindMode: false,
+      showChinese: true,
+      completedCount: 0,
+      darkMode: false,
+      customSentences: [{ en: 'Do you want to hang out this weekend?', zh: '你這週末想出去走走嗎？' }]
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && typeof saved === 'object') appState = { ...appState, ...saved };
+    } catch (e) {}
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+    }
+
+    const topicTabsEl = document.getElementById('topicTabs');
+    const sentenceCounterEl = document.getElementById('sentenceCounter');
+    const scenarioTagEl = document.getElementById('scenarioTag');
+    const englishDisplayEl = document.getElementById('englishDisplay');
+    const blindMaskEl = document.getElementById('blindMask');
+    const chineseDisplayEl = document.getElementById('chineseDisplay');
+    const toggleBlindBtn = document.getElementById('toggleBlindBtn');
+    const toggleZhBtn = document.getElementById('toggleZhBtn');
+    const playNormalBtn = document.getElementById('playNormalBtn');
+    const playSlowBtn = document.getElementById('playSlowBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const recordBtnIcon = document.getElementById('recordBtnIcon');
+    const recordBtnLabel = document.getElementById('recordBtnLabel');
+    const micStatusText = document.getElementById('micStatusText');
+    const resultCardEl = document.getElementById('resultCard');
+    const feedbackMessageEl = document.getElementById('feedbackMessage');
+    const scorePillEl = document.getElementById('scorePill');
+    const wordComparisonBoxEl = document.getElementById('wordComparisonBox');
+    const spokenTranscriptEl = document.getElementById('spokenTranscript');
+    const retryBtn = document.getElementById('retryBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const streakBadgeEl = document.getElementById('streakBadge');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const customInputSection = document.getElementById('customInputSection');
+    const customEnglishInput = document.getElementById('customEnglishInput');
+    const customChineseInput = document.getElementById('customChineseInput');
+    const applyCustomBtn = document.getElementById('applyCustomBtn');
+    const fallbackBox = document.getElementById('fallbackBox');
+    const manualCompleteBtn = document.getElementById('manualCompleteBtn');
+    const toastBanner = document.getElementById('toastBanner');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastBanner.textContent = msg;
+      toastBanner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastBanner.classList.add('hidden'), 3200);
+    }
+
+    function getCurrentTopic() {
+      const t = PRACTICE_TOPICS.find(x => x.id === appState.topicId) || PRACTICE_TOPICS[0];
+      return t.id === 'custom' ? { ...t, sentences: appState.customSentences } : t;
+    }
+
+    function getCurrentSentence() {
+      const t = getCurrentTopic();
+      if (appState.sentenceIndex >= t.sentences.length) appState.sentenceIndex = 0;
+      return t.sentences[appState.sentenceIndex];
+    }
+
+    function renderAll() {
+      document.documentElement.classList.toggle('dark', !!appState.darkMode);
+      themeToggleBtn.textContent = appState.darkMode ? '☀️' : '🌙';
+
+      topicTabsEl.innerHTML = '';
+      PRACTICE_TOPICS.forEach(t => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = t.label;
+        btn.className = t.id === appState.topicId ? 'tab-btn active' : 'tab-btn';
+        btn.onclick = () => {
+          stopSpeaking();
+          stopRecognition();
+          appState.topicId = t.id;
+          appState.sentenceIndex = 0;
+          scoredThisAttempt = false;
+          saveState();
+          resultCardEl.classList.add('hidden');
+          renderAll();
+        };
+        topicTabsEl.appendChild(btn);
+      });
+
+      const topic = getCurrentTopic();
+      const s = getCurrentSentence();
+
+      streakBadgeEl.textContent = appState.completedCount + ' 句完成';
+      sentenceCounterEl.textContent = (appState.sentenceIndex + 1) + ' / ' + topic.sentences.length;
+      scenarioTagEl.textContent = topic.label;
+      customInputSection.classList.toggle('hidden', topic.id !== 'custom');
+
+      englishDisplayEl.textContent = s.en;
+      englishDisplayEl.classList.toggle('hidden', !!appState.blindMode);
+      blindMaskEl.classList.toggle('hidden', !appState.blindMode);
+      toggleBlindBtn.textContent = appState.blindMode ? '👁️ 盲聽：開' : '🙈 盲聽：關';
+
+      chineseDisplayEl.textContent = s.zh || '（無中文提示）';
+      chineseDisplayEl.classList.toggle('hidden', !appState.showChinese);
+      toggleZhBtn.textContent = appState.showChinese ? '譯 隱藏中文' : '譯 顯示中文';
+    }
+
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function speakSentence(rate) {
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音朗讀');
+        return;
+      }
+      stopRecognition();
+      stopSpeaking();
+      const s = getCurrentSentence();
+      const u = new SpeechSynthesisUtterance(s.en);
+      u.lang = 'en-US';
+      u.rate = rate;
+      const voices = window.speechSynthesis.getVoices();
+      const enVoice = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang && v.lang.startsWith('en'));
+      if (enVoice) u.voice = enVoice;
+      u.onstart = () => { micStatusText.textContent = rate < 1 ? '🐢 慢速播放中...' : '🔊 正常語速播放中...'; };
+      u.onend = () => { micStatusText.textContent = '聽完了！點麥克風跟著唸'; };
+      u.onerror = () => { micStatusText.textContent = '播放中斷，請再點一次'; };
+      window.speechSynthesis.speak(u);
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isRecording = false;
+    let scoredThisAttempt = false;
+
+    function normalizeWord(w) {
+      return w.toLowerCase().replace(/[^a-z0-9']/g, '');
+    }
+
+    function evaluatePronunciation(target, spoken) {
+      const targetWords = target.trim().split(/\s+/);
+      const spokenWords = spoken.trim().split(/\s+/).map(normalizeWord).filter(Boolean);
+      const counts = {};
+      spokenWords.forEach(w => { counts[w] = (counts[w] || 0) + 1; });
+
+      let matched = 0;
+      wordComparisonBoxEl.innerHTML = '';
+      targetWords.forEach(raw => {
+        const clean = normalizeWord(raw);
+        let ok = !clean;
+        if (clean && counts[clean] > 0) {
+          counts[clean] -= 1;
+          matched += 1;
+          ok = true;
+        }
+        const span = document.createElement('span');
+        span.textContent = raw;
+        span.className = ok ? 'w-ok' : 'w-miss';
+        wordComparisonBoxEl.appendChild(span);
+      });
+
+      const total = targetWords.filter(w => normalizeWord(w).length > 0).length || 1;
+      const score = Math.round((matched / total) * 100);
+      if (appState.blindMode) {
+        appState.blindMode = false;
+        saveState();
+        renderAll();
+      }
+      scorePillEl.textContent = score + '%';
+      feedbackMessageEl.textContent = score >= 85 ? '🎉 很自然！幾乎全對！' : (score >= 60 ? '👍 不錯喔！紅字部分再練一次' : '💪 先聽慢速再跟著唸一遍！');
+      spokenTranscriptEl.textContent = '“' + spoken + '”';
+      resultCardEl.classList.remove('hidden');
+
+      if (!scoredThisAttempt && score >= 60) {
+        scoredThisAttempt = true;
+        appState.completedCount += 1;
+        saveState();
+        streakBadgeEl.textContent = appState.completedCount + ' 句完成';
+      }
+    }
+
+    function setRecordingUI(active) {
+      isRecording = active;
+      recordBtn.classList.toggle('recording', active);
+      recordBtnIcon.textContent = active ? '⏹️' : '🎤';
+      recordBtnLabel.textContent = active ? '收音中...' : '開始跟讀';
+    }
+
+    function stopRecognition() {
+      if (recognition && isRecording) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      setRecordingUI(false);
+    }
+
+    function startRecognition() {
+      if (!SpeechRecognitionAPI) {
+        fallbackBox.classList.remove('hidden');
+        showToast('此瀏覽器不支援即時語音辨識，可用下方手動完成');
+        return;
+      }
+      if (isRecording) {
+        stopRecognition();
+        return;
+      }
+      stopSpeaking();
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      let latest = '';
+
+      recognition.onstart = () => {
+        setRecordingUI(true);
+        micStatusText.textContent = '🔴 請自然唸出這句英文...';
+      };
+      recognition.onresult = (e) => {
+        let txt = '';
+        for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+        latest = txt.trim();
+        if (latest) micStatusText.textContent = '聽到：' + latest;
+      };
+      recognition.onerror = (e) => {
+        setRecordingUI(false);
+        micStatusText.textContent = e.error === 'not-allowed' ? '⚠️ 請允許麥克風權限' : '沒收到聲音，請再試一次';
+      };
+      recognition.onend = () => {
+        setRecordingUI(false);
+        if (latest) {
+          micStatusText.textContent = '✅ 比對完成';
+          evaluatePronunciation(getCurrentSentence().en, latest);
+        }
+      };
+      try { recognition.start(); } catch (e) { setRecordingUI(false); }
+    }
+
+    playNormalBtn.onclick = () => speakSentence(1.0);
+    playSlowBtn.onclick = () => speakSentence(0.75);
+    recordBtn.onclick = startRecognition;
+    toggleBlindBtn.onclick = () => { appState.blindMode = !appState.blindMode; saveState(); renderAll(); };
+    toggleZhBtn.onclick = () => { appState.showChinese = !appState.showChinese; saveState(); renderAll(); };
+    themeToggleBtn.onclick = () => { appState.darkMode = !appState.darkMode; saveState(); renderAll(); };
+    retryBtn.onclick = () => {
+      stopSpeaking();
+      stopRecognition();
+      scoredThisAttempt = false;
+      resultCardEl.classList.add('hidden');
+      micStatusText.textContent = '已重置這句';
+    };
+    nextBtn.onclick = () => {
+      stopSpeaking();
+      stopRecognition();
+      const t = getCurrentTopic();
+      appState.sentenceIndex = (appState.sentenceIndex + 1) % t.sentences.length;
+      scoredThisAttempt = false;
+      saveState();
+      resultCardEl.classList.add('hidden');
+      renderAll();
+    };
+    applyCustomBtn.onclick = () => {
+      const en = customEnglishInput.value.trim();
+      const zh = customChineseInput.value.trim();
+      if (!en) { showToast('請先輸入英文句子'); return; }
+      appState.customSentences = [{ en, zh: zh || '自訂練習句' }];
+      appState.sentenceIndex = 0;
+      scoredThisAttempt = false;
+      saveState();
+      resultCardEl.classList.add('hidden');
+      renderAll();
+      showToast('已套用自訂句子');
+    };
+    manualCompleteBtn.onclick = () => {
+      if (!scoredThisAttempt) {
+        scoredThisAttempt = true;
+        appState.completedCount += 1;
+        saveState();
+        streakBadgeEl.textContent = appState.completedCount + ' 句完成';
+      }
+      fallbackBox.classList.add('hidden');
+      showToast('已計入完成數');
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
