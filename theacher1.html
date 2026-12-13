@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>隨身英文日常口說練習 | Daily English Coach</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          },
+          animation: {
+            'pulse-ring': 'pulseRing 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite',
+          },
+          keyframes: {
+            pulseRing: {
+              '0%': { transform: 'scale(0.95)', opacity: '0.8' },
+              '70%': { transform: 'scale(1.25)', opacity: '0' },
+              '100%': { transform: 'scale(1.25)', opacity: '0' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          💬
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">隨身英文日常口說</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">生活口語聽力 × 即時跟讀比對</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/70 text-amber-700 dark:text-amber-300 px-2.5 py-1.5 rounded-xl text-xs font-semibold">
+          <span>🔥</span>
+          <span id="streakBadge">0 句完成</span>
+        </div>
+        <button id="themeToggleBtn" type="button" aria-label="切換深淺色主題"
+          class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區塊 -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-3 pb-8 flex flex-col gap-4">
+
+    <!-- 提示訊息橫幅 -->
+    <div id="toastBanner" class="hidden rounded-2xl px-4 py-3 text-sm font-medium border transition-all duration-200"></div>
+
+    <!-- 主題情境橫向選擇器 -->
+    <section aria-label="練習主題選擇">
+      <div class="flex items-center justify-between mb-1.5 px-0.5">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">日常情境分類</span>
+        <span id="sentenceCounter" class="text-xs font-medium text-indigo-600 dark:text-indigo-400">1 / 5</span>
+      </div>
+      <div id="topicTabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+    </section>
+
+    <!-- 自訂句子輸入面板 -->
+    <section id="customInputSection" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <label for="customEnglishInput" class="block text-sm font-bold mb-1.5">輸入你想練的日常英文句子</label>
+      <textarea id="customEnglishInput" rows="2" placeholder="例如：Do you want to grab a coffee after work?"
+        class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-2.5"></textarea>
+      <input id="customChineseInput" type="text" placeholder="選填：中文意思提示"
+        class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-3" />
+      <button id="applyCustomBtn" type="button"
+        class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition">
+        ✅ 套用這句開始練
+      </button>
+    </section>
+
+    <!-- 核心練習卡片 -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="scenarioTag" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">
+          聊天與揪團
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button id="toggleBlindBtn" type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition">
+            🙈 盲聽模式：關
+          </button>
+          <button id="toggleZhBtn" type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition">
+            譯 顯示中文
+          </button>
+        </div>
+      </div>
+
+      <!-- 句子展示區 -->
+      <div class="min-h-[104px] flex flex-col justify-center rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-100 dark:border-slate-800">
+        <p id="englishDisplay" class="text-xl sm:text-2xl font-bold leading-relaxed text-slate-900 dark:text-white tracking-tight">
+          Loading...
+        </p>
+        <div id="blindMask" class="hidden flex flex-col items-center justify-center py-3 text-center">
+          <span class="text-2xl mb-1">👂</span>
+          <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">盲聽模式進行中</p>
+          <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">先按下方播放鍵聽聽看，聽完再點「盲聽模式：開」看原文</p>
+        </div>
+        <p id="chineseDisplay" class="mt-2.5 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          中文翻譯載入中...
+        </p>
+      </div>
+
+      <!-- 語音播放控制按鈕 -->
+      <div class="grid grid-cols-2 gap-3">
+        <button id="playNormalBtn" type="button"
+          class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-sm transition">
+          <span>🔊</span>
+          <span>正常語速 (1.0x)</span>
+        </button>
+        <button id="playSlowBtn" type="button"
+          class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 active:scale-[0.98] text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-bold text-sm sm:text-base transition">
+          <span>🐢</span>
+          <span>慢速清晰 (0.75x)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 口說跟讀錄音與比對區塊 -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+          <span>🎙️</span>
+          <span>口說跟讀與比對</span>
+        </h2>
+        <span id="micStatusText" class="text-xs font-medium text-slate-500 dark:text-slate-400">點下方麥克風開始唸</span>
+      </div>
+
+      <div class="flex flex-col items-center py-2">
+        <div class="relative flex items-center justify-center">
+          <span id="micPulseRing" class="hidden absolute inset-0 rounded-full bg-rose-500 animate-pulse-ring"></span>
+          <button id="recordBtn" type="button"
+            class="relative z-10 w-24 h-24 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white flex flex-col items-center justify-center shadow-lg shadow-rose-600/25 transition">
+            <span id="recordBtnIcon" class="text-3xl mb-0.5">🎤</span>
+            <span id="recordBtnLabel" class="text-xs font-bold tracking-wide">開始跟讀</span>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-3 text-center">
+          唸完會自動辨識（也可再點一次結束）
+        </p>
+      </div>
+
+      <!-- 不支援語音辨識時的備援 -->
+      <div id="fallbackBox" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 p-3.5 text-xs text-amber-800 dark:text-amber-200 space-y-2">
+        <p class="font-bold">⚠️ 目前瀏覽器不支援即時語音辨識（建議用 Chrome 或 Safari）</p>
+        <p>你還是可以播放語音跟著唸，唸完按下面按鈕算完成這句：</p>
+        <button id="manualCompleteBtn" type="button"
+          class="w-full py-2.5 rounded-xl bg-amber-600 text-white font-semibold text-xs active:scale-98 transition">
+          ✔️ 我唸完了，計入完成數
+        </button>
+      </div>
+
+      <!-- 辨識結果卡片 -->
+      <div id="resultCard" class="hidden rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">跟讀吻合度</span>
+            <p id="feedbackMessage" class="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">聽起來很自然！</p>
+          </div>
+          <div id="scorePill" class="px-3.5 py-1.5 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold text-lg">
+            100%
+          </div>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mb-1">逐字比對（綠色＝唸到了，紅色＝可再加強）：</p>
+          <div id="wordComparisonBox" class="flex flex-wrap gap-1.5 text-base font-semibold leading-relaxed"></div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
+          <p class="text-[11px] text-slate-400 dark:text-slate-500">系統聽到的內容：</p>
+          <p id="spokenTranscript" class="text-xs sm:text-sm italic text-slate-600 dark:text-slate-300 mt-0.5">""</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部導覽操作 -->
+    <section class="grid grid-cols-2 gap-3 mt-auto pt-1">
+      <button id="retryBtn" type="button"
+        class="py-3.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm active:scale-[0.98] shadow-sm transition">
+        🔄 重練這句
+      </button>
+      <button id="nextBtn" type="button"
+        class="py-3.5 px-4 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white font-bold text-sm active:scale-[0.98] shadow-sm transition">
+        下一句 ➡️
+      </button>
+    </section>
+  </main>
+
+  <script>
+    // ==========================================
+    // 1. 日常生活口語題庫
+    // ==========================================
+    const PRACTICE_TOPICS = [
+      {
+        id: 'hangout',
+        label: '☕ 聊天與揪團',
+        sentences: [
+          {
+            en: 'Hey, are you free to grab a coffee later?',
+            zh: '嗨，你待會有空一起喝杯咖啡嗎？',
+          },
+          {
+            en: 'No rush at all, take your time getting here.',
+            zh: '完全不急，你慢慢過來就好。',
+          },
+          {
+            en: 'That sounds good to me. Let us meet around six.',
+            zh: '這樣對我來說可以，我們六點左右見吧。',
+          },
+          {
+            en: 'I am totally beat today, so I think I will just head home early.',
+            zh: '我今天超累的，所以我打算早點回家休息。',
+          },
+          {
+            en: 'Thanks for the heads-up! I will keep that in mind.',
+            zh: '謝謝你提前提醒我！我會記住的。',
+          },
+        ],
+      },
+      {
+        id: 'shopping_food',
+        label: '🍜 吃飯與買東西',
+        sentences: [
+          {
+            en: 'Excuse me, can I get a medium iced latte to go?',
+            zh: '不好意思，我要一杯中杯冰拿鐵外帶。',
+          },
+          {
+            en: 'Do you take credit card or mobile payment here?',
+            zh: '這裡可以刷卡或用行動支付嗎？',
+          },
+          {
+            en: 'This looks really good. What do you recommend?',
+            zh: '這個看起來很好吃耶，你有什麼推薦的嗎？',
+          },
+          {
+            en: 'Could I have a bag for this, please?',
+            zh: '請問可以給我一個袋子裝這個嗎？',
+          },
+        ],
+      },
+      {
+        id: 'getting_around',
+        label: '🚇 問路與搭車',
+        sentences: [
+          {
+            en: 'Sorry to bother you, is this the right way to the station?',
+            zh: '不好意思打擾一下，往車站是走這邊嗎？',
+          },
+          {
+            en: 'How many stops is it from here?',
+            zh: '從這裡過去有幾站呀？',
+          },
+          {
+            en: 'I missed my bus, so I might be about ten minutes late.',
+            zh: '我剛剛錯過公車了，可能會晚到十分鐘左右。',
+          },
+          {
+            en: 'Just drop me off right here by the corner, thanks!',
+            zh: '就在前面轉角放我下車就好，謝謝！',
+          },
+        ],
+      },
+      {
+        id: 'small_talk',
+        label: '😊 日常寒暄與反應',
+        sentences: [
+          {
+            en: 'How has your week been going so far?',
+            zh: '你這週到目前為止過得怎麼樣？',
+          },
+          {
+            en: 'Sorry, I did not catch that. Could you say it again?',
+            zh: '抱歉，我剛剛沒聽清楚，可以再說一次嗎？',
+          },
+          {
+            en: 'Oh, really? That is super cool!',
+            zh: '喔，真的嗎？那也太酷了吧！',
+          },
+          {
+            en: 'Have a safe trip back and text me when you get home!',
+            zh: '路上小心，到家傳個訊息跟我說一聲！',
+          },
+        ],
+      },
+      {
+        id: 'custom',
+        label: '✍️ 自訂句子',
+        sentences: [
+          {
+            en: 'Do you want to hang out this weekend?',
+            zh: '你這週末想出去走走嗎？',
+          },
+        ],
+      },
+    ];
+
+    // ==========================================
+    // 2. 狀態儲存（LocalStorage）
+    // ==========================================
+    const STORAGE_KEY = 'daily_en_coach_state_v1';
+    let appState = {
+      topicId: 'hangout',
+      sentenceIndex: 0,
+      blindMode: false,
+      showChinese: true,
+      completedCount: 0,
+      darkMode: false,
+      customSentences: [
+        {
+          en: 'Do you want to hang out this weekend?',
+          zh: '你這週末想出去走走嗎？',
+        },
+      ],
+    };
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          appState = { ...appState, ...saved };
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          appState.darkMode = true;
+        }
+      } catch (_err) {
+        // 忽略儲存限制錯誤
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (_err) {
+        // 忽略儲存錯誤
+      }
+    }
+
+    // ==========================================
+    // 3. DOM 參照
+    // ==========================================
+    const topicTabsEl = document.getElementById('topicTabs');
+    const sentenceCounterEl = document.getElementById('sentenceCounter');
+    const scenarioTagEl = document.getElementById('scenarioTag');
+    const englishDisplayEl = document.getElementById('englishDisplay');
+    const blindMaskEl = document.getElementById('blindMask');
+    const chineseDisplayEl = document.getElementById('chineseDisplay');
+    const toggleBlindBtn = document.getElementById('toggleBlindBtn');
+    const toggleZhBtn = document.getElementById('toggleZhBtn');
+    const playNormalBtn = document.getElementById('playNormalBtn');
+    const playSlowBtn = document.getElementById('playSlowBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const recordBtnIcon = document.getElementById('recordBtnIcon');
+    const recordBtnLabel = document.getElementById('recordBtnLabel');
+    const micPulseRing = document.getElementById('micPulseRing');
+    const micStatusText = document.getElementById('micStatusText');
+    const resultCardEl = document.getElementById('resultCard');
+    const feedbackMessageEl = document.getElementById('feedbackMessage');
+    const scorePillEl = document.getElementById('scorePill');
+    const wordComparisonBoxEl = document.getElementById('wordComparisonBox');
+    const spokenTranscriptEl = document.getElementById('spokenTranscript');
+    const retryBtn = document.getElementById('retryBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const streakBadgeEl = document.getElementById('streakBadge');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIconEl = document.getElementById('themeIcon');
+    const customInputSection = document.getElementById('customInputSection');
+    const customEnglishInput = document.getElementById('customEnglishInput');
+    const customChineseInput = document.getElementById('customChineseInput');
+    const applyCustomBtn = document.getElementById('applyCustomBtn');
+    const fallbackBox = document.getElementById('fallbackBox');
+    const manualCompleteBtn = document.getElementById('manualCompleteBtn');
+    const toastBanner = document.getElementById('toastBanner');
+
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      toastBanner.textContent = message;
+      toastBanner.classList.remove(
+        'hidden',
+        'bg-indigo-50', 'text-indigo-800', 'border-indigo-200',
+        'bg-amber-50', 'text-amber-800', 'border-amber-200',
+        'bg-rose-50', 'text-rose-800', 'border-rose-200'
+      );
+      if (type === 'warn') {
+        toastBanner.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      } else if (type === 'error') {
+        toastBanner.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+      } else {
+        toastBanner.classList.add('bg-indigo-50', 'text-indigo-800', 'border-indigo-200');
+      }
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBanner.classList.add('hidden');
+      }, 3600);
+    }
+
+    // ==========================================
+    // 4. 取得目前主題與句子並渲染
+    // ==========================================
+    function getCurrentTopic() {
+      const topic = PRACTICE_TOPICS.find((t) => t.id === appState.topicId) || PRACTICE_TOPICS[0];
+      if (topic.id === 'custom') {
+        return { ...topic, sentences: appState.customSentences };
+      }
+      return topic;
+    }
+
+    function getCurrentSentence() {
+      const topic = getCurrentTopic();
+      if (appState.sentenceIndex >= topic.sentences.length) {
+        appState.sentenceIndex = 0;
+      }
+      return topic.sentences[appState.sentenceIndex];
+    }
+
+    function applyTheme() {
+      const htmlEl = document.documentElement;
+      if (appState.darkMode) {
+        htmlEl.classList.add('dark');
+        themeIconEl.textContent = '☀️';
+      } else {
+        htmlEl.classList.remove('dark');
+        themeIconEl.textContent = '🌙';
+      }
+    }
+
+    function renderTopicTabs() {
+      topicTabsEl.innerHTML = '';
+      PRACTICE_TOPICS.forEach((topic) => {
+        const active = topic.id === appState.topicId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = topic.label;
+        btn.className = active
+          ? 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition'
+          : 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 active:scale-95 transition';
+        btn.addEventListener('click', () => {
+          stopSpeaking();
+          stopRecognition();
+          appState.topicId = topic.id;
+          appState.sentenceIndex = 0;
+          scoredThisAttempt = false;
+          saveState();
+          resetResultUI();
+          renderAll();
+        });
+        topicTabsEl.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      applyTheme();
+      renderTopicTabs();
+
+      const topic = getCurrentTopic();
+      const sentence = getCurrentSentence();
+
+      streakBadgeEl.textContent = `${appState.completedCount} 句完成`;
+      sentenceCounterEl.textContent = `${appState.sentenceIndex + 1} / ${topic.sentences.length}`;
+      scenarioTagEl.textContent = topic.label;
+
+      if (topic.id === 'custom') {
+        customInputSection.classList.remove('hidden');
+      } else {
+        customInputSection.classList.add('hidden');
+      }
+
+      englishDisplayEl.textContent = sentence.en;
+      if (appState.blindMode) {
+        englishDisplayEl.classList.add('hidden');
+        blindMaskEl.classList.remove('hidden');
+        toggleBlindBtn.textContent = '👁️ 盲聽模式：開';
+        toggleBlindBtn.classList.add('border-indigo-400', 'text-indigo-600', 'dark:text-indigo-300');
+      } else {
+        englishDisplayEl.classList.remove('hidden');
+        blindMaskEl.classList.add('hidden');
+        toggleBlindBtn.textContent = '🙈 盲聽模式：關';
+        toggleBlindBtn.classList.remove('border-indigo-400', 'text-indigo-600', 'dark:text-indigo-300');
+      }
+
+      chineseDisplayEl.textContent = sentence.zh || '（無中文提示）';
+      if (appState.showChinese) {
+        chineseDisplayEl.classList.remove('hidden');
+        toggleZhBtn.textContent = '譯 隱藏中文';
+      } else {
+        chineseDisplayEl.classList.add('hidden');
+        toggleZhBtn.textContent = '譯 顯示中文';
+      }
+    }
+
+    function resetResultUI() {
+      resultCardEl.classList.add('hidden');
+      micStatusText.textContent = '點下方麥克風開始唸';
+    }
+
+    // ==========================================
+    // 5. 語音播放（SpeechSynthesis）
+    // ==========================================
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function pickEnglishVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      return (
+        voices.find((v) => v.lang === 'en-US' && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural'))) ||
+        voices.find((v) => v.lang.startsWith('en-US')) ||
+        voices.find((v) => v.lang.startsWith('en')) ||
+        null
+      );
+    }
+
+    function speakSentence(rate = 1.0) {
+      if (!('speechSynthesis' in window)) {
+        showToast('這個瀏覽器不支援語音朗讀功能。', 'error');
+        return;
+      }
+      stopRecognition();
+      stopSpeaking();
+
+      const sentence = getCurrentSentence();
+      const utterance = new SpeechSynthesisUtterance(sentence.en);
+      utterance.lang = 'en-US';
+      utterance.rate = rate;
+      const voice = pickEnglishVoice();
+      if (voice) utterance.voice = voice;
+
+      utterance.onstart = () => {
+        micStatusText.textContent = rate < 1 ? '🐢 慢速播放中...' : '🔊 正常語速播放中...';
+      };
+      utterance.onend = () => {
+        micStatusText.textContent = '聽完了！換你按麥克風唸一次';
+      };
+      utterance.onerror = () => {
+        micStatusText.textContent = '播放中斷，再點一次試試';
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => pickEnglishVoice();
+    }
+
+    // ==========================================
+    // 6. 口說跟讀辨識與逐字比對
+    // ==========================================
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isRecording = false;
+    let scoredThisAttempt = false;
+
+    function normalizeWord(word) {
+      return word.toLowerCase().replace(/[^a-z0-9']/g, '');
+    }
+
+    function evaluatePronunciation(targetSentence, spokenText) {
+      const targetRawWords = targetSentence.trim().split(/\s+/);
+      const spokenNormalized = spokenText
+        .trim()
+        .split(/\s+/)
+        .map(normalizeWord)
+        .filter(Boolean);
+
+      const spokenCounts = {};
+      spokenNormalized.forEach((w) => {
+        spokenCounts[w] = (spokenCounts[w] || 0) + 1;
+      });
+
+      let matchedCount = 0;
+      const wordResults = targetRawWords.map((rawWord) => {
+        const clean = normalizeWord(rawWord);
+        if (!clean) {
+          return { display: rawWord, matched: true };
+        }
+        if (spokenCounts[clean] && spokenCounts[clean] > 0) {
+          spokenCounts[clean] -= 1;
+          matchedCount += 1;
+          return { display: rawWord, matched: true };
+        }
+        return { display: rawWord, matched: false };
+      });
+
+      const validTotal = targetRawWords.filter((w) => normalizeWord(w).length > 0).length || 1;
+      const score = Math.round((matchedCount / validTotal) * 100);
+
+      if (appState.blindMode) {
+        appState.blindMode = false;
+        saveState();
+        renderAll();
+      }
+
+      wordComparisonBoxEl.innerHTML = '';
+      wordResults.forEach((item) => {
+        const span = document.createElement('span');
+        span.textContent = item.display;
+        span.className = item.matched
+          ? 'px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300'
+          : 'px-2 py-0.5 rounded-lg bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 underline decoration-wavy';
+        wordComparisonBoxEl.appendChild(span);
+      });
+
+      spokenTranscriptEl.textContent = `“${spokenText}”`;
+      scorePillEl.textContent = `${score}%`;
+
+      scorePillEl.className = 'px-3.5 py-1.5 rounded-2xl font-extrabold text-lg';
+      feedbackMessageEl.className = 'text-sm font-bold mt-0.5';
+
+      if (score >= 85) {
+        scorePillEl.classList.add('bg-emerald-100', 'dark:bg-emerald-950', 'text-emerald-700', 'dark:text-emerald-300');
+        feedbackMessageEl.classList.add('text-emerald-600', 'dark:text-emerald-400');
+        feedbackMessageEl.textContent = '🎉 很自然！幾乎全對囉！';
+      } else if (score >= 60) {
+        scorePillEl.classList.add('bg-amber-100', 'dark:bg-amber-950', 'text-amber-700', 'dark:text-amber-300');
+        feedbackMessageEl.classList.add('text-amber-600', 'dark:text-amber-400');
+        feedbackMessageEl.textContent = '👍 不錯喔！紅字部分再唸一次會更順。';
+      } else {
+        scorePillEl.classList.add('bg-rose-100', 'dark:bg-rose-950', 'text-rose-700', 'dark:text-rose-300');
+        feedbackMessageEl.classList.add('text-rose-600', 'dark:text-rose-400');
+        feedbackMessageEl.textContent = '💪 沒關係，先聽慢速再跟著唸一遍！';
+      }
+
+      resultCardEl.classList.remove('hidden');
+
+      if (!scoredThisAttempt && score >= 60) {
+        scoredThisAttempt = true;
+        appState.completedCount += 1;
+        saveState();
+        streakBadgeEl.textContent = `${appState.completedCount} 句完成`;
+      }
+    }
+
+    function setRecordingUI(active) {
+      isRecording = active;
+      if (active) {
+        micPulseRing.classList.remove('hidden');
+        recordBtn.classList.remove('bg-rose-600', 'hover:bg-rose-700');
+        recordBtn.classList.add('bg-slate-900', 'dark:bg-rose-500');
+        recordBtnIcon.textContent = '⏹️';
+        recordBtnLabel.textContent = '收音中...';
+        micStatusText.textContent = '🔴 請自然唸出這句英文...';
+      } else {
+        micPulseRing.classList.add('hidden');
+        recordBtn.classList.add('bg-rose-600', 'hover:bg-rose-700');
+        recordBtn.classList.remove('bg-slate-900', 'dark:bg-rose-500');
+        recordBtnIcon.textContent = '🎤';
+        recordBtnLabel.textContent = '開始跟讀';
+      }
+    }
+
+    function stopRecognition() {
+      if (recognition && isRecording) {
+        try {
+          recognition.stop();
+        } catch (_err) {
+          // 忽略重複停止錯誤
+        }
+      }
+      setRecordingUI(false);
+    }
+
+    function startRecognition() {
+      if (!SpeechRecognitionAPI) {
+        fallbackBox.classList.remove('hidden');
+        showToast('目前瀏覽器不支援即時語音辨識，可用下方手動完成。', 'warn');
+        return;
+      }
+
+      if (isRecording) {
+        stopRecognition();
+        return;
+      }
+
+      stopSpeaking();
+
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.continuous = false;
+
+      let latestTranscript = '';
+
+      recognition.onstart = () => {
+        setRecordingUI(true);
+      };
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        let finalText = '';
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalText += transcript;
+          } else {
+            interim += transcript;
+          }
+        }
+        latestTranscript = (finalText || interim).trim();
+        if (latestTranscript) {
+          micStatusText.textContent = `聽到：${latestTranscript}`;
+        }
+      };
+
+      recognition.onerror = (event) => {
+        setRecordingUI(false);
+        if (event.error === 'not-allowed') {
+          showToast('請先允許瀏覽器使用麥克風權限。', 'error');
+          micStatusText.textContent = '⚠️ 尚未允許麥克風';
+        } else if (event.error === 'no-speech') {
+          micStatusText.textContent = '沒聽到聲音，再靠近麥克風唸一次';
+        } else {
+          micStatusText.textContent = `辨識中斷（${event.error}），再試一次`;
+        }
+      };
+
+      recognition.onend = () => {
+        setRecordingUI(false);
+        if (latestTranscript) {
+          micStatusText.textContent = '✅ 比對完成，看下方結果';
+          evaluatePronunciation(getCurrentSentence().en, latestTranscript);
+        } else if (micStatusText.textContent.includes('請自然唸出')) {
+          micStatusText.textContent = '沒收到聲音，點按鈕再試一次';
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (_err) {
+        setRecordingUI(false);
+        showToast('無法啟動麥克風，請稍後再試。', 'error');
+      }
+    }
+
+    // ==========================================
+    // 7. 按鈕事件與初始化
+    // ==========================================
+    playNormalBtn.addEventListener('click', () => speakSentence(1.0));
+    playSlowBtn.addEventListener('click', () => speakSentence(0.75));
+    recordBtn.addEventListener('click', startRecognition);
+
+    toggleBlindBtn.addEventListener('click', () => {
+      appState.blindMode = !appState.blindMode;
+      saveState();
+      renderAll();
+    });
+
+    toggleZhBtn.addEventListener('click', () => {
+      appState.showChinese = !appState.showChinese;
+      saveState();
+      renderAll();
+    });
+
+    themeToggleBtn.addEventListener('click', () => {
+      appState.darkMode = !appState.darkMode;
+      saveState();
+      applyTheme();
+    });
+
+    retryBtn.addEventListener('click', () => {
+      stopSpeaking();
+      stopRecognition();
+      scoredThisAttempt = false;
+      resetResultUI();
+      showToast('已重置這句，再聽一次或直接跟讀吧！');
+    });
+
+    nextBtn.addEventListener('click', () => {
+      stop
