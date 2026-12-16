@@ -1,0 +1,462 @@
+
+
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>步行語音導航</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:#17202a;background:#eef2f5}
+*{box-sizing:border-box}
+body{margin:0}
+header{padding:14px 16px;background:#123b62;color:#fff;font-size:20px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+header span{font-size:13px;font-weight:500;background:#1b5284;padding:4px 10px;border-radius:999px}
+.panel{padding:12px;background:#fff;box-shadow:0 2px 8px #0002;position:relative;z-index:500}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input,button{font:inherit;border-radius:10px;padding:11px 12px;border:1px solid #cad3dc}
+input{min-width:0;flex:1}
+button{background:#1769aa;color:#fff;border:0;font-weight:650;cursor:pointer}
+button.go{background:#d32f2f}
+button.secondary{background:#e8eef4;color:#17354f}
+button:disabled{opacity:.55;cursor:not-allowed}
+#status{font-size:14px;color:#455a64;padding-top:8px;min-height:28px;line-height:1.45}
+#map{height:calc(100dvh - 228px);min-height:330px}
+.bottom{position:fixed;bottom:0;left:0;right:0;z-index:600;background:#fff;padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px #0002;display:flex;gap:10px;align-items:center}
+.next{font-weight:700;flex:1;font-size:16px;color:#111827}
+.small{font-size:13px;color:#546e7a;margin-top:4px;font-weight:500}
+.bottom button{padding:10px 14px}
+</style>
+</head>
+<body>
+<header>
+  <div>🚶 步行語音導航</div>
+  <span>步行紅線模式</span>
+</header>
+
+<div class="panel">
+  <div class="row">
+    <input id="address" placeholder="輸入地址、店名、經緯度或 Google 地圖連結">
+    <button id="search" type="button">搜尋</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button id="locate" class="secondary" type="button">定位我</button>
+    <button id="go" class="go" type="button" disabled>開始步行導航</button>
+    <button id="stop" class="secondary" type="button" disabled>停止</button>
+    <button id="testPlace" class="secondary" type="button">測試：喬園海鮮料理餐廳</button>
+  </div>
+  <div id="status">請先按「定位我」，再輸入地址或按測試按鈕設定目的地。</div>
+</div>
+
+<div id="map"></div>
+
+<div class="bottom">
+  <div class="next">
+    <div id="instruction">尚未開始步行導航</div>
+    <div class="small" id="distance">定位需在 HTTPS 網頁或 localhost 使用</div>
+  </div>
+  <button id="voice" class="secondary" type="button">語音開</button>
+</div>
+
+<script>
+const API_KEY = 'AIzaSyDlFM8cfv6XNiL4pUn8dZzQ04eUr-qScck';
+const $ = id => document.getElementById(id);
+
+let map, geocoder, directionsService, directionsRenderer;
+let current = null;
+let dest = null;
+let meMarker = null;
+let destMarker = null;
+let fallbackLine = null;
+let watchId = null;
+let voiceOn = true;
+let navSteps = [];
+let spokenStepIndex = -1;
+let approachedStepIndex = -1;
+let lastRerouteTime = 0;
+
+function status(t) {
+  $('status').textContent = t;
+}
+
+function say(t) {
+  if (!voiceOn || !('speechSynthesis' in window) || !t) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = 'zh-TW';
+  u.rate = 1.02;
+  speechSynthesis.speak(u);
+}
+
+function stripHtml(html) {
+  const div = document.createElement('div');
+  div.innerHTML = html || '';
+  return (div.textContent || div.innerText || '').replace(/\s+/g, ' ').trim();
+}
+
+function calcDistanceMeters(a, b) {
+  const R = 6371000;
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+function extractCoordinates(raw) {
+  const match = raw.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+  if (!match) return null;
+  const lat = parseFloat(match[1]);
+  const lng = parseFloat(match[2]);
+  if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+    return { lat, lng };
+  }
+  return null;
+}
+
+function buildSearchCandidates(raw) {
+  const lines = raw
+    .split(/\r?\n/)
+    .map(s => s.replace(/^[📍🗺⭐\s]+/, '').trim())
+    .filter(s => s && !/^https?:\/\//i.test(s) && !/^\d+(\.\d+)?$/.test(s));
+
+  const cleanedList = [];
+  for (const line of lines) {
+    const noZipCountry = line
+      .replace(/^\d{3,6}\s*/, '')
+      .replace(/^台灣\s*/, '')
+      .replace(/([\u4e00-\u9fa5]{1,4}里)/g, '')
+      .trim();
+    const taiNorm = noZipCountry.replace(/臺/g, '台');
+    const taiAlt = noZipCountry.replace(/台/g, '臺');
+    const roadOnly = taiNorm.replace(/\d+號.*$/, '').trim();
+    cleanedList.push(line, noZipCountry, taiNorm, taiAlt, roadOnly);
+  }
+  return [...new Set(cleanedList.filter(Boolean))];
+}
+
+function clearFallbackLine() {
+  if (fallbackLine) {
+    fallbackLine.setMap(null);
+    fallbackLine = null;
+  }
+}
+
+function setDestination(coords, label, zoomLevel = 17) {
+  dest = coords;
+  if (destMarker) destMarker.setMap(null);
+  destMarker = new google.maps.Marker({
+    position: dest,
+    map,
+    title: label
+  });
+  map.setCenter(dest);
+  map.setZoom(zoomLevel);
+  $('go').disabled = !current || watchId !== null;
+  status(`已設定目的地：${label}`);
+  if (current) getWalkingRoute(false);
+}
+
+window.initMap = function initMap() {
+  map = new google.maps.Map($('map'), {
+    center: { lat: 25.13336, lng: 121.496054 },
+    zoom: 15,
+    mapTypeControl: false,
+    streetViewControl: false
+  });
+  geocoder = new google.maps.Geocoder();
+  directionsService = new google.maps.DirectionsService();
+  directionsRenderer = new google.maps.DirectionsRenderer({
+    map,
+    suppressMarkers: true,
+    polylineOptions: {
+      strokeColor: '#e53935',
+      strokeOpacity: 0.92,
+      strokeWeight: 7
+    }
+  });
+
+  map.addListener('click', e => {
+    setDestination({ lat: e.latLng.lat(), lng: e.latLng.lng() }, '地圖自選終點', 17);
+  });
+
+  status('地圖已就緒，請按「定位我」並輸入地址或按測試按鈕。');
+};
+
+window.gm_authFailure = function gm_authFailure() {
+  status('Google Maps 金鑰驗證失敗，請檢查 API Key 與帳單設定。');
+};
+
+function geocodeCandidates(candidates, idx, cb) {
+  if (idx >= candidates.length) {
+    cb(null);
+    return;
+  }
+  geocoder.geocode({ address: candidates[idx], region: 'TW' }, (results, resStatus) => {
+    if (resStatus === 'OK' && Array.isArray(results) && results.length > 0) {
+      cb(results[0]);
+    } else {
+      geocodeCandidates(candidates, idx + 1, cb);
+    }
+  });
+}
+
+function findAddress() {
+  const raw = $('address').value.trim();
+  if (!raw) {
+    status('請先輸入目的地地址、店名或經緯度。');
+    return;
+  }
+  if (!map || !geocoder) {
+    status('地圖尚未完成載入，請稍後再試。');
+    return;
+  }
+
+  const coords = extractCoordinates(raw);
+  if (coords) {
+    const titleLine = raw
+      .split(/\r?\n/)
+      .map(s => s.trim())
+      .find(s => s && !/^https?:\/\//i.test(s) && !/^[⭐📍🗺]/.test(s) && !extractCoordinates(s));
+    setDestination(coords, titleLine || `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`, 17);
+    return;
+  }
+
+  const candidates = buildSearchCandidates(raw);
+  status('正在搜尋目的地…');
+  geocodeCandidates(candidates, 0, place => {
+    if (!place || !place.geometry || !place.geometry.location) {
+      status('找不到此地址，請嘗試加上縣市路名或直接點擊地圖設終點。');
+      return;
+    }
+    const loc = place.geometry.location;
+    setDestination({ lat: loc.lat(), lng: loc.lng() }, place.formatted_address || candidates[0], 17);
+  });
+}
+
+function setPosition(pos) {
+  current = {
+    lat: pos.coords.latitude,
+    lng: pos.coords.longitude
+  };
+  if (!map) return;
+
+  if (!meMarker) {
+    meMarker = new google.maps.Marker({
+      position: current,
+      map,
+      title: '我的位置',
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 9,
+        fillColor: '#1565c0',
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 3
+      }
+    });
+  } else {
+    meMarker.setPosition(current);
+  }
+  $('go').disabled = !dest || watchId !== null;
+}
+
+function locate() {
+  if (!navigator.geolocation) {
+    status('此瀏覽器不支援定位功能。');
+    return;
+  }
+  status('正在取得目前位置…');
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      setPosition(p);
+      map.setCenter(current);
+      map.setZoom(17);
+      status('已定位目前位置。');
+      if (dest) getWalkingRoute(false);
+    },
+    () => status('無法定位：請允許瀏覽器位置權限，並以 HTTPS 或 localhost 開啟。'),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 3000 }
+  );
+}
+
+function getWalkingRoute(isReroute = false) {
+  if (!current || !dest || !directionsService) return;
+  if (!isReroute) status('正在規劃步行紅線路線…');
+  clearFallbackLine();
+
+  directionsService.route(
+    {
+      origin: current,
+      destination: dest,
+      travelMode: google.maps.TravelMode.WALKING
+    },
+    (res, resStatus) => {
+      if (resStatus !== 'OK' || !res || !res.routes || !res.routes.length) {
+        const directDist = Math.round(calcDistanceMeters(current, dest));
+        fallbackLine = new google.maps.Polyline({
+          path: [current, dest],
+          geodesic: true,
+          strokeColor: '#e53935',
+          strokeOpacity: 0.85,
+          strokeWeight: 6,
+          map
+        });
+        navSteps = [];
+        $('instruction').textContent = '依紅線方向步行前往目的地';
+        $('distance').textContent = `直線距離約 ${directDist} 公尺（API 狀態：${resStatus}）`;
+        status(`步行路線回傳 ${resStatus}，已改以直線紅線連線引導。`);
+        if (watchId === null) $('go').disabled = false;
+        return;
+      }
+
+      directionsRenderer.setDirections(res);
+      const leg = res.routes[0].legs[0];
+      navSteps = (leg.steps || []).map(step => ({
+        text: stripHtml(step.instructions),
+        distanceText: step.distance?.text || '',
+        start: { lat: step.start_location.lat(), lng: step.start_location.lng() },
+        end: { lat: step.end_location.lat(), lng: step.end_location.lng() }
+      }));
+
+      spokenStepIndex = -1;
+      approachedStepIndex = -1;
+
+      const firstInstruction = navSteps[0]?.text || '沿紅線步行前往目的地';
+      $('instruction').textContent = firstInstruction;
+      $('distance').textContent = `步行全程 ${leg.distance.text}，預估 ${leg.duration.text}`;
+      status(isReroute ? '已重新規劃步行路線。' : '步行路線已規劃（紅線），可按「開始步行導航」。');
+      if (watchId === null) $('go').disabled = false;
+      if (isReroute) say('已重新規劃路線。' + firstInstruction);
+    }
+  );
+}
+
+function evaluateWalkingProgress() {
+  if (!current || !dest) return;
+
+  const distToDest = calcDistanceMeters(current, dest);
+  if (distToDest <= 18) {
+    $('instruction').textContent = '已抵達目的地附近';
+    $('distance').textContent = `距離終點約 ${Math.round(distToDest)} 公尺`;
+    say('已抵達目的地附近，步行導航結束。');
+    stopNav(true);
+    return;
+  }
+
+  if (!navSteps.length) {
+    if (fallbackLine) fallbackLine.setPath([current, dest]);
+    $('distance').textContent = `距離目的地約 ${Math.round(distToDest)} 公尺`;
+    return;
+  }
+
+  let activeIdx = 0;
+  let minStepDist = Infinity;
+  for (let i = 0; i < navSteps.length; i++) {
+    const dToEnd = calcDistanceMeters(current, navSteps[i].end);
+    if (dToEnd < minStepDist) {
+      minStepDist = dToEnd;
+      activeIdx = i;
+    }
+  }
+
+  const step = navSteps[activeIdx];
+  const distToTurn = Math.round(calcDistanceMeters(current, step.end));
+  const nextStep = navSteps[activeIdx + 1];
+
+  $('instruction').textContent = step.text;
+  $('distance').textContent = nextStep
+    ? `約 ${distToTurn} 公尺後：${nextStep.text}`
+    : `距離目的地約 ${Math.round(distToDest)} 公尺`;
+
+  if (spokenStepIndex !== activeIdx) {
+    spokenStepIndex = activeIdx;
+    say(step.text);
+  } else if (nextStep && distToTurn <= 40 && approachedStepIndex !== activeIdx) {
+    approachedStepIndex = activeIdx;
+    say(`前方 ${distToTurn} 公尺，${nextStep.text}`);
+  }
+
+  const distFromStart = calcDistanceMeters(current, step.start);
+  if (distFromStart > 120 && distToTurn > 120 && Date.now() - lastRerouteTime > 15000) {
+    lastRerouteTime = Date.now();
+    getWalkingRoute(true);
+  }
+}
+
+function startNav() {
+  if (!current || !dest) {
+    status('請先按「定位我」並設定目的地。');
+    return;
+  }
+  if (!navigator.geolocation) {
+    status('此瀏覽器不支援定位。');
+    return;
+  }
+  if (watchId !== null) return;
+
+  watchId = navigator.geolocation.watchPosition(
+    p => {
+      setPosition(p);
+      map.panTo(current);
+      evaluateWalkingProgress();
+    },
+    () => status('定位更新失敗：請確認 GPS 與位置權限。'),
+    { enableHighAccuracy: true, maximumAge: 1000, timeout: 12000 }
+  );
+
+  $('go').disabled = true;
+  $('stop').disabled = false;
+  status('步行導航中，請留意行人號誌與路況。');
+  const firstText = $('instruction').textContent || '沿紅線步行前往目的地';
+  spokenStepIndex = 0;
+  say('開始步行導航。' + firstText);
+}
+
+function stopNav(arrived = false) {
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  $('go').disabled = !dest;
+  $('stop').disabled = true;
+  if (!arrived) {
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    status('步行導航已停止。');
+  } else {
+    status('已抵達目的地。');
+  }
+}
+
+$('search').onclick = findAddress;
+$('address').addEventListener('keydown', e => {
+  if (e.key === 'Enter') findAddress();
+});
+$('locate').onclick = locate;
+$('go').onclick = startNav;
+$('stop').onclick = () => stopNav(false);
+$('testPlace').onclick = () => {
+  $('address').value = '喬園海鮮料理餐廳 112台灣臺北市北投區大同里大業路512號 https://www.google.com/maps?q=25.13336,121.496054';
+  findAddress();
+};
+$('voice').onclick = () => {
+  voiceOn = !voiceOn;
+  $('voice').textContent = voiceOn ? '語音開' : '語音關';
+  if (!voiceOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+};
+
+if (!API_KEY || API_KEY === 'YOUR_GOOGLE_MAPS_API_KEY') {
+  status('請先在程式碼中填入有效的 Google Maps API Key。');
+} else {
+  const gmScript = document.createElement('script');
+  gmScript.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(API_KEY)}&callback=initMap&language=zh-TW`;
+  gmScript.async = true;
+  gmScript.defer = true;
+  gmScript.onerror = () => status('無法載入 Google Maps 腳本，請檢查網路或 API Key。');
+  document.body.appendChild(gmScript);
+}
+</script>
+</body>
+</html>
