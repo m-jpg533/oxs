@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>隨身英文日常口說 - 進階50句</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 設定 Tailwind 深色模式與字體 -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂捲軸隱藏（用於橫向分類標籤列） */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 錄音時的麥克風脈衝動畫 */
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7);
+            }
+            70% {
+                transform: scale(1.05);
+                box-shadow: 0 0 0 18px rgba(225, 29, 72, 0);
+            }
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(225, 29, 72, 0);
+            }
+        }
+        .recording-pulse {
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <!-- 左側 Logo 與標題 -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm shrink-0">
+                    <!-- 對話氣泡圖示 -->
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2zm-2 10H6v-2h12v2zm0-3H6V7h12v2z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight truncate leading-tight">隨身英文日常口說</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">生活口語聽力 × 即時跟讀比對</p>
+                </div>
+            </div>
+
+            <!-- 右側進度膠囊與深色模式切換 -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/50 text-amber-800 dark:text-amber-300 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold">
+                    <span>🔥</span>
+                    <span id="totalProgressText">0 / 50 句完成</span>
+                </div>
+                <button id="themeToggleBtn" aria-label="切換深色或淺色模式" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-colors text-lg">
+                    <span id="themeIcon">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="max-w-3xl w-full mx-auto px-4 py-5 flex-1 flex flex-col gap-5">
+
+        <!-- 情境分類橫向捲動標籤列 -->
+        <section>
+            <div class="flex items-center justify-between mb-2.5 px-1">
+                <h2 class="text-sm font-bold text-slate-700 dark:text-slate-300">日常情境分類</h2>
+                <span id="categoryCounter" class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">1 / 50</span>
+            </div>
+            <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- 由 JavaScript 動態生成分類按鈕 -->
+            </div>
+        </section>
+
+        <!-- 主要句卡區塊 -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-4 sm:p-6 transition-colors">
+            <!-- 句卡頂部資訊與切換按鈕 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                <div class="flex items-center gap-2">
+                    <span id="cardCategoryBadge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">
+                        🙄 敷衍與結束話題
+                    </span>
+                    <span id="cardSentenceNumber" class="text-xs font-bold text-slate-400 dark:text-slate-500">#1</span>
+                    <span id="cardDoneBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                        ✓ 已完成
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="blindListenBtn" class="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition-colors flex items-center gap-1">
+                        <span>🙈</span>
+                        <span id="blindListenLabel">盲聽：關</span>
+                    </button>
+                    <button id="toggleTranslationBtn" class="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition-colors">
+                        譯 隱藏中文
+                    </button>
+                </div>
+            </div>
+
+            <!-- 英文與中文顯示區 -->
+            <div class="bg-slate-50/80 dark:bg-slate-800/60 rounded-2xl p-5 sm:p-7 min-h-[150px] flex flex-col justify-center mb-5 border border-slate-100 dark:border-slate-700/50">
+                <p id="englishText" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug mb-3 transition-all">
+                    That's interesting.
+                </p>
+                <div class="border-t border-slate-200/70 dark:border-slate-700/70 pt-3">
+                    <p id="chineseText" class="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-medium transition-all">
+                        你開心就好。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 語音播放按鈕 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <button id="playNormalBtn" class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition-all">
+                    <span>🔊</span>
+                    <span>正常語速 (1.0x)</span>
+                </button>
+                <button id="playSlowBtn" class="w-full py-3.5 px-4 rounded-2xl bg-sky-50 dark:bg-sky-900/30 hover:bg-sky-100 dark:hover:bg-sky-900/50 border border-sky-200 dark:border-sky-700/60 active:scale-[0.99] text-sky-700 dark:text-sky-300 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all">
+                    <span>🐢</span>
+                    <span>慢速清晰 (0.75x)</span>
+                </button>
+            </div>
+
+            <!-- 上一句 / 下一句 導覽 -->
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button id="prevBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1 disabled:opacity-40">
+                    <span>←</span> 上一句
+                </button>
+                <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">支援鍵盤 ← / → 切換</span>
+                <button id="nextBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1 disabled:opacity-40">
+                    下一句 <span>→</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 口說跟讀與比對區塊 -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-6 transition-colors">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🎙️</span>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">口說跟讀與比對</h3>
+                </div>
+                <span id="speechStatusText" class="text-xs text-slate-500 dark:text-slate-400">點下方麥克風開始唸</span>
+            </div>
+
+            <div class="flex flex-col items-center justify-center py-2">
+                <!-- 大圓形紅色麥克風按鈕 -->
+                <button id="recordBtn" class="w-28 h-28 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white shadow-lg shadow-rose-600/30 flex flex-col items-center justify-center gap-1.5 transition-all select-none">
+                    <svg class="w-9 h-9" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                        <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                    </svg>
+                    <span id="recordBtnLabel" class="text-xs font-bold tracking-wide">開始跟讀</span>
+                </button>
+                <p id="recordHint" class="text-xs text-slate-400 dark:text-slate-500 mt-5 text-center">
+                    唸完會自動辨識（也可再點一次結束）
+                </p>
+            </div>
+
+            <!-- 辨識結果與逐字比對區 -->
+            <div id="resultBox" class="hidden mt-5 pt-5 border-t border-slate-100 dark:border-slate-800">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">比對結果</span>
+                    <span id="accuracyBadge" class="px-3 py-1 rounded-full text-xs font-extrabold">
+                        準確度 0%
+                    </span>
+                </div>
+                <!-- 逐字比對顯示 -->
+                <div id="diffContainer" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-lg font-bold flex flex-wrap gap-1.5 leading-relaxed mb-3">
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    系統聽到：<span id="recognizedTranscript" class="font-medium text-slate-700 dark:text-slate-200 italic"></span>
+                </p>
+            </div>
+
+            <!-- 瀏覽器不支援提示 -->
+            <div id="speechWarning" class="hidden mt-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/50 text-amber-800 dark:text-amber-200 text-xs text-center">
+                您目前的瀏覽器可能不支援語音辨識，建議使用 <strong>Chrome、Edge 或 Safari</strong> 以獲得完整跟讀體驗。
+            </div>
+        </section>
+
+        <!-- 可展開的「全部 50 句總覽列表」 -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden transition-colors mb-8">
+            <button id="toggleListBtn" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <div class="flex items-center gap-2">
+                    <span class="text-base">📋</span>
+                    <span class="font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100">全部 50 句總覽列表</span>
+                </div>
+                <span id="listToggleArrow" class="text-slate-400 transition-transform duration-200">▼</span>
+            </button>
+
+            <div id="listPanel" class="hidden border-t border-slate-100 dark:border-slate-800 p-4">
+                <!-- 搜尋框 -->
+                <div class="relative mb-3">
+                    <input type="text" id="searchInput" placeholder="搜尋英文片語或中文翻譯..." class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
+                </div>
+                <!-- 句子列表容器 -->
+                <div id="sentenceListContainer" class="max-h-96 overflow-y-auto space-y-1.5 pr-1">
+                    <!-- 由 JavaScript 動態生成 -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 輕量提示 Toast (取代 alert) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900/90 dark:bg-slate-100/90 text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+        提示訊息
+    </div>
+
+    <script>
+        // ========================
+        // 1. 完整 50 句資料庫（分為 5 個情境，每類 10 句）
+        // ========================
+        const CATEGORIES = [
+            { id: 'all', name: '全部 50 句', icon: '📚' },
+            { id: 'brushoff', name: '敷衍與結束話題', icon: '🙄' },
+            { id: 'comeback', name: '反擊與回嘴', icon: '🔥' },
+            { id: 'doubt', name: '懷疑與不以為然', icon: '🤔' },
+            { id: 'boundary', name: '界線與各持己見', icon: '💬' },
+            { id: 'sarcasm', name: '吐槽與諷刺', icon: '😏' }
+        ];
+
+        const SENTENCES = [
+            // 分類一：🙄 敷衍與結束話題 (10句)
+            { id: 1, category: 'brushoff', en: "That's interesting.", zh: "你開心就好。" },
+            { id: 2, category: 'brushoff', en: "Good for you.", zh: "你真棒。" },
+            { id: 4, category: 'brushoff', en: "Whatever you say.", zh: "隨你怎麼說。" },
+            { id: 5, category: 'brushoff', en: "If you say so.", zh: "你說是就是吧。" },
+            { id: 7, category: 'brushoff', en: "Suit yourself.", zh: "隨你便。" },
+            { id: 8, category: 'brushoff', en: "By all means.", zh: "請便。" },
+            { id: 19, category: 'brushoff', en: "I'll take that into consideration.", zh: "我會考慮的。" },
+            { id: 32, category: 'brushoff', en: "End of discussion.", zh: "討論到此為止。" },
+            { id: 34, category: 'brushoff', en: "Are you done?", zh: "你說完了嗎？" },
+            { id: 40, category: 'brushoff', en: "Whatever floats your boat.", zh: "隨你高興。" },
+
+            // 分類二：🔥 反擊與回嘴 (10句)
+            { id: 3, category: 'comeback', en: "So what?", zh: "那又怎樣？" },
+            { id: 6, category: 'comeback', en: "Who cares?", zh: "誰在乎呢？" },
+            { id: 12, category: 'comeback', en: "Get over yourself.", zh: "別太把自己當回事兒。" },
+            { id: 13, category: 'comeback', en: "Don't flatter yourself.", zh: "別自作多情了。" },
+            { id: 14, category: 'comeback', en: "Save your breath.", zh: "省省你的口水吧。" },
+            { id: 21, category: 'comeback', en: "Look who's talking!", zh: "你還有臉說別人？" },
+            { id: 22, category: 'comeback', en: "You're one to talk.", zh: "你還好意思說我？" },
+            { id: 36, category: 'comeback', en: "Give me a break.", zh: "得了吧你 / 省省吧。" },
+            { id: 37, category: 'comeback', en: "Excuse me?", zh: "你說什麼？" },
+            { id: 41, category: 'comeback', en: "Says who?", zh: "誰說的？" },
+
+            // 分類三：🤔 懷疑與不以為然 (10句)
+            { id: 9, category: 'doubt', en: "I've heard better.", zh: "我聽過更好聽的。" },
+            { id: 10, category: 'doubt', en: "Tell me about it.", zh: "可不是嘛。" },
+            { id: 27, category: 'doubt', en: "Keep telling yourself that.", zh: "你就繼續自欺欺人吧。" },
+            { id: 28, category: 'doubt', en: "Are you for real?", zh: "你是認真的嗎？" },
+            { id: 29, category: 'doubt', en: "Is that so?", zh: "是嗎？" },
+            { id: 30, category: 'doubt', en: "Since when?", zh: "什麼時候的事？" },
+            { id: 35, category: 'doubt', en: "I can't even.", zh: "我無語了 / 我不知道該說啥。" },
+            { id: 42, category: 'doubt', en: "As if!", zh: "說得跟真的一樣 / 想得美！" },
+            { id: 43, category: 'doubt', en: "I'm not buying it.", zh: "我才不信你的鬼話。" },
+            { id: 46, category: 'doubt', en: "Nice try.", zh: "算你努力了 / 想得美。" },
+
+            // 分類四：💬 界線與各持己見 (10句)
+            { id: 11, category: 'boundary', en: "Mind your own business.", zh: "管好你自己。" },
+            { id: 15, category: 'boundary', en: "Let's not go there.", zh: "我們還是別聊這個了。" },
+            { id: 17, category: 'boundary', en: "With all due respect...", zh: "恕我直言…" },
+            { id: 18, category: 'boundary', en: "No offense, but...", zh: "無意冒犯，但…" },
+            { id: 20, category: 'boundary', en: "Not my circus, not my monkeys.", zh: "不關我的事。" },
+            { id: 31, category: 'boundary', en: "Let's agree to disagree.", zh: "我們求同存異吧。" },
+            { id: 33, category: 'boundary', en: "I rest my case.", zh: "我沒什麼好說的了。" },
+            { id: 38, category: 'boundary', en: "Over my dead body.", zh: "想都別想。" },
+            { id: 39, category: 'boundary', en: "Not my problem.", zh: "關我屁事。" },
+            { id: 49, category: 'boundary', en: "My point exactly.", zh: "我就是這個意思。" },
+
+            // 分類五：😏 吐槽與諷刺 (10句)
+            { id: 16, category: 'sarcasm', en: "Don't get your panties in a twist.", zh: "別這麼激動 / 大驚小怪。" },
+            { id: 23, category: 'sarcasm', en: "That's rich (coming from you).", zh: "這話從你嘴裡說出來真可笑。" },
+            { id: 24, category: 'sarcasm', en: "It takes one to know one.", zh: "半斤八兩 / 烏鴉笑豬黑。" },
+            { id: 25, category: 'sarcasm', en: "Pot calling the kettle black.", zh: "五十步笑百步。" },
+            { id: 26, category: 'sarcasm', en: "Don't judge a book by its cover... but...", zh: "雖然不能以貌取人…但是…" },
+            { id: 44, category: 'sarcasm', en: "You do the math.", zh: "你自己動腦子算算吧。" },
+            { id: 45, category: 'sarcasm', en: "It's not rocket science.", zh: "這又不是造火箭。" },
+            { id: 47, category: 'sarcasm', en: "Don't quit your day job.", zh: "還是幹好本業吧。" },
+            { id: 48, category: 'sarcasm', en: "Right, because that makes sense.", zh: "對哦，這邏輯真感人。" },
+            { id: 50, category: 'sarcasm', en: "Whatever helps you sleep at night.", zh: "能騙過你自己就行。" }
+        ].sort((a, b) => a.id - b.id);
+
+        // ========================
+        // 2. 狀態管理與 localStorage
+        // ========================
+        const STORAGE_KEY_COMPLETED = 'english50_completed_ids';
+        const STORAGE_KEY_THEME = 'english50_theme';
+
+        let state = {
+            currentCategory: 'all',
+            currentIndex: 0, // 在目前篩選清單中的索引
+            blindListen: false,
+            showTranslation: true,
+            isRecording: false,
+            completedIds: new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_COMPLETED) || '[]')),
+            searchQuery: ''
+        };
+
+        // 取得目前分類的句子列表
+        function getFilteredSentences() {
+            if (state.currentCategory === 'all') return SENTENCES;
+            return SENTENCES.filter(s => s.category === state.currentCategory);
+        }
+
+        function getCategoryInfo(catId) {
+            return CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+        }
+
+        // 儲存已完成進度
+        function saveProgress() {
+            localStorage.setItem(STORAGE_KEY_COMPLETED, JSON.stringify([...state.completedIds]));
+        }
+
+        // 顯示 Toast 訊息
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 2500);
+        }
+
+        // ========================
+        // 3. DOM 渲染函式
+        // ========================
+        function renderTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+        }
+
+        function renderCategoryTabs() {
+            const container = document.getElementById('categoryTabs');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const isActive = state.currentCategory === cat.id;
+                const activeClasses = 'bg-indigo-600 text-white shadow-sm border-indigo-600';
+                const inactiveClasses = 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800';
+                return `
+                    <button
+                        data-cat="${cat.id}"
+                        class="category-tab shrink-0 px-4 py-2 rounded-full border text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all ${isActive ? activeClasses : inactiveClasses}">
+                        <span>${cat.icon}</span>
+                        <span>${cat.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // 綁定點擊事件
+            container.querySelectorAll('.category-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.currentCategory = btn.dataset.cat;
+                    state.currentIndex = 0;
+                    resetResultBox();
+                    renderAll();
+                });
+            });
+        }
+
+        function renderCard() {
+            const list = getFilteredSentences();
+            if (list.length === 0) return;
+            if (state.currentIndex >= list.length) state.currentIndex = 0;
+            if (state.currentIndex < 0) state.currentIndex = list.length - 1;
+
+            const current = list[state.currentIndex];
+            const catInfo = getCategoryInfo(current.category);
+
+            // 更新頂部進度
+            document.getElementById('totalProgressText').textContent = `${state.completedIds.size} / 50 句完成`;
+            document.getElementById('categoryCounter').textContent = `${state.currentIndex + 1} / ${list.length}`;
+
+            // 更新卡片標籤
+            document.getElementById('cardCategoryBadge').innerHTML = `${catInfo.icon} ${catInfo.name}`;
+            document.getElementById('cardSentenceNumber').textContent = `#${current.id}`;
+            const doneBadge = document.getElementById('cardDoneBadge');
+            if (state.completedIds.has(current.id)) {
+                doneBadge.classList.remove('hidden');
+            } else {
+                doneBadge.classList.add('hidden');
+            }
+
+            // 更新英文與中文顯示（支援盲聽與隱藏中文）
+            const enEl = document.getElementById('englishText');
+            const zhEl = document.getElementById('chineseText');
+
+            if (state.blindListen) {
+                enEl.textContent = '• • • 盲聽模式已開啟，請先聽語音 • • •';
+                enEl.classList.add('text-slate-400', 'dark:text-slate-500', 'text-lg', 'sm:text-xl', 'font-semibold');
+                enEl.classList.remove('text-slate-900', 'dark:text-white', 'text-2xl', 'sm:text-3xl', 'font-extrabold');
+            } else {
+                enEl.textContent = current.en;
+                enEl.classList.remove('text-slate-400', 'dark:text-slate-500', 'text-lg', 'sm:text-xl', 'font-semibold');
+                enEl.classList.add('text-slate-900', 'dark:text-white', 'text-2xl', 'sm:text-3xl', 'font-extrabold');
+            }
+
+            if (state.showTranslation) {
+                zhEl.textContent = current.zh;
+                zhEl.classList.remove('opacity-0', 'select-none');
+            } else {
+                zhEl.textContent = current.zh;
+                zhEl.classList.add('opacity-0', 'select-none');
+            }
+
+            // 更新盲聽與中文切換按鈕文字
+            document.getElementById('blindListenLabel').textContent = state.blindListen ? '盲聽：開' : '盲聽：關';
+            document.getElementById('toggleTranslationBtn').textContent = state.showTranslation ? '譯 隱藏中文' : '譯 顯示中文';
+        }
+
+        function renderSentenceList() {
+            const container = document.getElementById('sentenceListContainer');
+            const query = state.searchQuery.trim().toLowerCase();
+            const currentList = getFilteredSentences();
+            const activeId = currentList[state.currentIndex]?.id;
+
+            const matched = SENTENCES.filter(s => {
+                if (!query) return true;
+                return s.en.toLowerCase().includes(query) || s.zh.toLowerCase().includes(query) || String(s.id) === query;
+            });
+
+            if (matched.length === 0) {
+                container.innerHTML = `<p class="text-center text-sm text-slate-400 py-6">找不到符合「${state.searchQuery}」的句子</p>`;
+                return;
+            }
+
+            container.innerHTML = matched.map(s => {
+                const isDone = state.completedIds.has(s.id);
+                const isActive = s.id === activeId;
+                return `
+                    <button
+                        data-id="${s.id}"
+                        class="jump-btn w-full text-left px-3.5 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${isActive ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-200 dark:border-indigo-700' : 'bg-slate-50/50 dark:bg-slate-800/40 border-transparent hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <span class="text-xs font-bold ${isDone ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'} mt-0.5 w-6 shrink-0">${s.id}.</span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">${s.en}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${s.zh}</p>
+                            </div>
+                        </div>
+                        ${isDone ? '<span class="shrink-0 text-emerald-600 dark:text-emerald-400 text-xs font-bold">✓</span>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.jump-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = Number(btn.dataset.id);
+                    state.currentCategory = 'all';
+                    const idx = SENTENCES.findIndex(s => s.id === targetId);
+                    if (idx !== -1) {
+                        state.currentIndex = idx;
+                        resetResultBox();
+                        renderAll();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                });
+            });
+        }
+
+        function resetResultBox() {
+            document.getElementById('resultBox').classList.add('hidden');
+            document.getElementById('speechStatusText').textContent = '點下方麥克風開始唸';
+        }
+
+        function renderAll() {
+            renderCategoryTabs();
+            renderCard();
+            renderSentenceList();
+        }
+
+        // ========================
+        // 4. Web Speech API：語音朗讀 (TTS)
+        // ========================
+        function speakCurrentSentence(rate = 1.0) {
+            if (!('speechSynthesis' in window)) {
+                showToast('您的瀏覽器不支援語音朗讀功能');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const current = getFilteredSentences()[state.currentIndex];
+            if (!current) return;
+
+            const utterance = new SpeechSynthesisUtterance(current.en);
+            utterance.lang = 'en-US';
+            utterance.rate = rate;
+            utterance.pitch = 1.0;
+
+            // 嘗試挑選較自然的英文語音
+            const voices = window.speechSynthesis.getVoices();
+            const enVoice = voices.find(v => v.lang === 'en-US' && v.name.includes('Google')) ||
+                            voices.find(v => v.lang === 'en-US') ||
+                            voices.find(v => v.lang.startsWith('en'));
+            if (enVoice) utterance.voice = enVoice;
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // ========================
+        // 5. Web Speech API：口說跟讀辨識與逐字比對
+        // ========================
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                state.isRecording = true;
+                updateRecordUI(true);
+            };
+
+            recognition.onend = () => {
+                state.isRecording = false;
+                updateRecordUI(false);
+            };
+
+            recognition.onerror = (event) => {
+                state.isRecording = false;
+                updateRecordUI(false);
+                if (event.error === 'no-speech') {
+                    showToast('沒聽到聲音，請再試一次');
+                } else if (event.error === 'not-allowed') {
+                    showToast('請允許瀏覽器使用麥克風權限');
+                } else {
+                    showToast('辨識發生錯誤：' + event.error);
+                }
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                evaluateSpeech(transcript);
+            };
+        } else {
+            document.getElementById('speechWarning').classList.remove('hidden');
+        }
+
+        function updateRecordUI(isRecording) {
+            const btn = document.getElementById('recordBtn');
+            const label = document.getElementById('recordBtnLabel');
+            const statusText = document.getElementById('speechStatusText');
+            const hint = document.getElementById('recordHint');
+
+            if (isRecording) {
+                btn.classList.add('recording-pulse', 'bg-rose-700');
+                label.textContent = '聆聽中...';
+                statusText.textContent = '請大聲唸出英文句子';
+                hint.textContent = '正在錄音辨識中，唸完請稍候（或再點一次結束）';
+            } else {
+                btn.classList.remove('recording-pulse', 'bg-rose-700');
+                label.textContent = '開始跟讀';
+                statusText.textContent = '點下方麥克風開始唸';
+                hint.textContent = '唸完會自動辨識（也可再點一次結束）';
+            }
+        }
+
+        // 文字正規化：移除標點並轉小寫
+        function normalizeWord(str) {
+            return str.toLowerCase().replace(/[^a-z0-9']/g, '').trim();
+        }
+
+        // 逐字比對與計算準確度
+        function evaluateSpeech(transcript) {
+            const current = getFilteredSentences()[state.currentIndex];
+            if (!current) return;
+
+            const targetRawWords = current.en.split(/\s+/).filter(Boolean);
+            const spokenNormWords = transcript.split(/\s+/).map(normalizeWord).filter(Boolean);
+
+            let matchedCount = 0;
+            const spokenSet = new Set(spokenNormWords);
+
+            const diffHtml = targetRawWords.map(rawWord => {
+                const normTarget = normalizeWord(rawWord);
+                const isMatch = normTarget && spokenSet.has(normTarget);
+                if (isMatch) {
+                    matchedCount++;
+                    return `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">${rawWord}</span>`;
+                } else {
+                    return `<span class="px-2 py-0.5 rounded-lg bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 line-through decoration-rose-400">${rawWord}</span>`;
+                }
+            }).join('');
+
+            const accuracy = targetRawWords.length > 0 ? Math.round((matchedCount / targetRawWords.length) * 100) : 0;
+
+            document.getElementById('diffContainer').innerHTML = diffHtml;
+            document.getElementById('recognizedTranscript').textContent = `"${transcript}"`;
+
+            const badge = document.getElementById('accuracyBadge');
+            badge.textContent = `準確度 ${accuracy}%`;
+            if (accuracy >= 80) {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300';
+                if (!state.completedIds.has(current.id)) {
+                    state.completedIds.add(current.id);
+                    saveProgress();
+                    renderCard();
+                    renderSentenceList();
+                    showToast('🎉 太棒了！已標記為完成');
+                }
+            } else {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300';
+            }
+
+            document.getElementById('resultBox').classList.remove('hidden');
+        }
+
+        // ========================
+        // 6. 事件綁定與初始化
+        // ========================
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+            renderTheme();
+        });
+
+        document.getElementById('blindListenBtn').addEventListener('click', () => {
+            state.blindListen = !state.blindListen;
+            renderCard();
+        });
+
+        document.getElementById('toggleTranslationBtn').addEventListener('click', () => {
+            state.showTranslation = !state.showTranslation;
+            renderCard();
+        });
+
+        document.getElementById('playNormalBtn').addEventListener('click', () => speakCurrentSentence(1.0));
+        document.getElementById('playSlowBtn').addEventListener('click', () => speakCurrentSentence(0.75));
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            state.currentIndex--;
+            resetResultBox();
+            renderCard();
+            renderSentenceList();
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            state.currentIndex++;
+            resetResultBox();
+            renderCard();
+            renderSentenceList();
+        });
+
+        document.getElementById('recordBtn').addEventListener('click', () => {
+            if (!recognition) {
+                showToast('您的瀏覽器不支援語音辨識功能');
+                return;
+            }
+            if (state.isRecording) {
+                recognition.stop();
+            } else {
+                window.speechSynthesis?.cancel();
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+        });
+
+        // 鍵盤左右鍵切換句子
+        document.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === 'INPUT') return;
+            if (e.key === 'ArrowLeft') {
+                document.getElementById('prevBtn').click();
+            } else if (e.key === 'ArrowRight') {
+                document.getElementById('nextBtn').click();
+            }
+        });
+
+        // 總覽列表展開與搜尋
+        document.getElementById('toggleListBtn').addEventListener('click', () => {
+            const panel = document.getElementById('listPanel');
+            const arrow = document.getElementById('listToggleArrow');
+            panel.classList.toggle('hidden');
+            arrow.classList.toggle('rotate-180');
+        });
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            renderSentenceList();
+        });
+
+        // 初始化主題與介面
+        if (localStorage.getItem(STORAGE_KEY_THEME) === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+        renderTheme();
+        renderAll();
+    </script>
+</body>
+</html>
